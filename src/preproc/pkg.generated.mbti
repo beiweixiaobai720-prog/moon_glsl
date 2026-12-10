@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/preproc"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn preprocess(String, defines? : Map[String, String]) -> PreprocessResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ExtensionDirective {
+  name : String
+  behavior : String
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PreprocessResult {
+  source : String
+  version : VersionDirective?
+  extensions : Array[ExtensionDirective]
+  pragmas : Array[String]
+  diagnostics : Array[@span.Diagnostic]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VersionDirective {
+  number : Int32
+  profile : String
+  span : @span.Span
+}
+
+// Type aliases
+
+// Traits
