@@ -19,3 +19,226 @@ pub impl Show for ShaderStage with fn output(self, logger) {
 pub fn version() -> String {
   "0.1.0"
 }
+
+///|
+/// Complete single-stage analysis report produced by `analyze`.
+#derive(Eq, Debug)
+pub(all) struct AnalysisReport {
+  stage : ShaderStage
+  preprocessed : String
+  version : @preproc.VersionDirective?
+  extensions : Array[@preproc.ExtensionDirective]
+  unit : @ast.TranslationUnit
+  reflection : @reflect.Reflection
+  diagnostics : Array[@span.Diagnostic]
+}
+
+///|
+/// Return true when analysis produced zero Error-level diagnostics.
+pub fn AnalysisReport::is_ok(self : AnalysisReport) -> Bool {
+  for d in self.diagnostics {
+    if d.severity == @span.Severity::Error {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Return only Error-level diagnostics.
+pub fn AnalysisReport::errors(self : AnalysisReport) -> Array[@span.Diagnostic] {
+  self.diagnostics.filter(fn(d) { d.severity == @span.Severity::Error })
+}
+
+///|
+/// Return only Warning-level diagnostics.
+pub fn AnalysisReport::warnings(
+  self : AnalysisReport,
+) -> Array[@span.Diagnostic] {
+  self.diagnostics.filter(fn(d) { d.severity == @span.Severity::Warning })
+}
+
+///|
+/// Render all diagnostics with source lines and caret underlines.
+pub fn AnalysisReport::render_diagnostics(
+  self : AnalysisReport,
+  original_source : String,
+) -> String {
+  let out = StringBuilder()
+  for i = 0; i < self.diagnostics.length(); i = i + 1 {
+    if i > 0 {
+      out.write_string("\n\n")
+    }
+    out.write_string(
+      @span.render_diagnostic(self.diagnostics[i], original_source),
+    )
+  }
+  out.to_string()
+}
+
+///|
+/// Complete linked two-stage WebGL2 program report produced by `link_program`.
+#derive(Eq, Debug)
+pub(all) struct ProgramReport {
+  vertex : AnalysisReport
+  fragment : AnalysisReport
+  link : @reflect.LinkResult
+}
+
+///|
+/// Return true when both stages and cross-stage linking have zero errors.
+pub fn ProgramReport::is_ok(self : ProgramReport) -> Bool {
+  if !self.vertex.is_ok() || !self.fragment.is_ok() {
+    return false
+  }
+  for d in self.link.diagnostics {
+    if d.severity == @span.Severity::Error {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn to_checker_stage(stage : ShaderStage) -> @checker.Stage {
+  match stage {
+    ShaderStage::Vertex => @checker.Stage::Vertex
+    ShaderStage::Fragment => @checker.Stage::Fragment
+  }
+}
+
+///|
+/// Run the full GLSL ES 3.00 pipeline: preprocess -> lex -> parse -> check -> reflect.
+pub fn analyze(
+  source : String,
+  stage : ShaderStage,
+  defines~ : Map[String, String] = Map([]),
+) -> AnalysisReport {
+  let pp = @preproc.preprocess(source, defines~)
+  let lexed = @lexer.lex(pp.source)
+  let parsed = @parser.parse_tokens(lexed.tokens)
+  let checked = @checker.check(parsed.unit, to_checker_stage(stage))
+  let refl = @reflect.reflect(parsed.unit, used_globals=checked.used_globals)
+  let diags : Array[@span.Diagnostic] = []
+  for d in pp.diagnostics {
+    diags.push(d)
+  }
+  for d in lexed.diagnostics {
+    diags.push(d)
+  }
+  for d in parsed.diagnostics {
+    diags.push(d)
+  }
+  for d in checked.diagnostics {
+    diags.push(d)
+  }
+  AnalysisReport::{
+    stage,
+    preprocessed: pp.source,
+    version: pp.version,
+    extensions: pp.extensions,
+    unit: parsed.unit,
+    reflection: refl,
+    diagnostics: diags,
+  }
+}
+
+///|
+/// Analyze both a vertex and a fragment shader and verify cross-stage varying linkage.
+pub fn link_program(
+  vertex_source : String,
+  fragment_source : String,
+  defines~ : Map[String, String] = Map([]),
+) -> ProgramReport {
+  let vertex = analyze(vertex_source, ShaderStage::Vertex, defines~)
+  let fragment = analyze(fragment_source, ShaderStage::Fragment, defines~)
+  let link = @reflect.link_stages(vertex.reflection, fragment.reflection)
+  ProgramReport::{ vertex, fragment, link, }
+}
+
+///|
+fn version_header_from(v : @preproc.VersionDirective?) -> String {
+  match v {
+    Some(vd) =>
+      if vd.profile == "" {
+        "#version \{vd.number}\n"
+      } else {
+        "#version \{vd.number} \{vd.profile}\n"
+      }
+    None => "#version 300 es\n"
+  }
+}
+
+///|
+/// Preprocess, parse, and canonically format a GLSL ES 3.00 shader.
+pub fn format_shader(
+  source : String,
+  defines~ : Map[String, String] = Map([]),
+) -> Result[String, Array[@span.Diagnostic]] {
+  let pp = @preproc.preprocess(source, defines~)
+  let lexed = @lexer.lex(pp.source)
+  let parsed = @parser.parse_tokens(lexed.tokens)
+  let errs : Array[@span.Diagnostic] = []
+  for d in pp.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  for d in lexed.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  for d in parsed.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  if errs.length() > 0 {
+    Err(errs)
+  } else {
+    Ok(
+      @fmt.format_unit(
+        parsed.unit,
+        version_header=version_header_from(pp.version),
+      ),
+    )
+  }
+}
+
+///|
+/// Preprocess, parse, and safely minify a GLSL ES 3.00 shader.
+pub fn minify_shader(
+  source : String,
+  defines~ : Map[String, String] = Map([]),
+) -> Result[@fmt.MinifyResult, Array[@span.Diagnostic]] {
+  let pp = @preproc.preprocess(source, defines~)
+  let lexed = @lexer.lex(pp.source)
+  let parsed = @parser.parse_tokens(lexed.tokens)
+  let errs : Array[@span.Diagnostic] = []
+  for d in pp.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  for d in lexed.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  for d in parsed.diagnostics {
+    if d.severity == @span.Severity::Error {
+      errs.push(d)
+    }
+  }
+  if errs.length() > 0 {
+    Err(errs)
+  } else {
+    Ok(
+      @fmt.minify_unit(
+        parsed.unit,
+        version_header=version_header_from(pp.version),
+      ),
+    )
+  }
+}

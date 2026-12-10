@@ -2,15 +2,51 @@
 package "beiweixiaobai720-prog/moon_glsl"
 
 import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "beiweixiaobai720-prog/moon_glsl/src/fmt",
+  "beiweixiaobai720-prog/moon_glsl/src/preproc",
+  "beiweixiaobai720-prog/moon_glsl/src/reflect",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn analyze(String, ShaderStage, defines? : Map[String, String]) -> AnalysisReport
+
+pub fn format_shader(String, defines? : Map[String, String]) -> Result[String, Array[@span.Diagnostic]]
+
+pub fn link_program(String, String, defines? : Map[String, String]) -> ProgramReport
+
+pub fn minify_shader(String, defines? : Map[String, String]) -> Result[@fmt.MinifyResult, Array[@span.Diagnostic]]
+
 pub fn version() -> String
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AnalysisReport {
+  stage : ShaderStage
+  preprocessed : String
+  version : @preproc.VersionDirective?
+  extensions : Array[@preproc.ExtensionDirective]
+  unit : @ast.TranslationUnit
+  reflection : @reflect.Reflection
+  diagnostics : Array[@span.Diagnostic]
+}
+pub fn AnalysisReport::errors(Self) -> Array[@span.Diagnostic]
+pub fn AnalysisReport::is_ok(Self) -> Bool
+pub fn AnalysisReport::render_diagnostics(Self, String) -> String
+pub fn AnalysisReport::warnings(Self) -> Array[@span.Diagnostic]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProgramReport {
+  vertex : AnalysisReport
+  fragment : AnalysisReport
+  link : @reflect.LinkResult
+}
+pub fn ProgramReport::is_ok(Self) -> Bool
+
 #derive(Eq, @debug.Debug)
 pub(all) enum ShaderStage {
   Vertex
