@@ -1,0 +1,307 @@
+{
+  "ok": true,
+  "renderer": "WebKit WebGL",
+  "shading_language_version": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+  "total_cases": 36,
+  "matched_cases": 36,
+  "std140_scene_ubo": {
+    "total_bytes": 96,
+    "member_offsets": {
+      "uViewProj": 0,
+      "uCameraPos": 64,
+      "uTime": 76,
+      "uFogColor": 80,
+      "uFogDensity": 92
+    }
+  },
+  "cases": [
+    {
+      "id": "P01_minimal_vertex",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P02_minimal_fragment",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P03_std140_ubo_packing",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P04_non_square_matrices",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P05_derivatives_and_discard",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P06_texture_fetch_and_size",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P07_shadow_and_cubemap",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P08_flat_integer_varying",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P09_structs_and_overloads",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P10_control_flow_switch_loops",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P11_preproc_macros_and_conditionals",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P12_pack_unpack_and_bitcasts",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P13_vertex_instancing_builtins",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P14_fragment_builtins_depth",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P15_vector_relational_builtins",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P16_matrix_ops_and_indexing",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P17_array_constructor_and_length",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P18_song_twilight_aces_fragment",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "N01_implicit_int_to_float_init",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '=' : cannot convert from 'const int' to 'highp float'\n\u0000"
+    },
+    {
+      "id": "N02_implicit_int_float_add",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '+' : wrong operand types - no operation '+' exists that takes a left-hand operand of type 'const float' and a right operand of type 'const int' (or there is no acceptable conversion)\n\u0000"
+    },
+    {
+      "id": "N03_missing_fragment_float_precision",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:2: '' : No precision specified for (float)\nERROR: 0:4: '' : No precision specified for (float)\n\u0000"
+    },
+    {
+      "id": "N04_discard_in_vertex",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'discard' : discard supported in fragment shaders only\n\u0000"
+    },
+    {
+      "id": "N05_dfdx_in_vertex",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:4: 'dFdx' : no matching overloaded function found\nERROR: 0:4: '=' : dimension mismatch\nERROR: 0:4: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'\n\u0000"
+    },
+    {
+      "id": "N06_gl_fragcoord_in_vertex",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'gl_FragCoord' : undeclared identifier\nERROR: 0:3: '=' : dimension mismatch\nERROR: 0:3: 'assign' : cannot convert from 'const highp float' to 'Position highp 4-component vector of float'\n\u0000"
+    },
+    {
+      "id": "N07_gl_position_in_fragment",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'gl_Position' : undeclared identifier\nERROR: 0:5: '=' : dimension mismatch\nERROR: 0:5: 'assign' : cannot convert from 'const highp float' to 'out highp 4-component vector of float'\n\u0000"
+    },
+    {
+      "id": "N08_assign_to_const",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a const)\n\u0000"
+    },
+    {
+      "id": "N09_assign_to_uniform",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a uniform \"uTime\")\n\u0000"
+    },
+    {
+      "id": "N10_assign_to_input",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify an input \"vUv\")\n\u0000"
+    },
+    {
+      "id": "N11_mixed_swizzle_sets",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'xr' : illegal - vector component fields not from the same set\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'highp float' to 'highp 2-component vector of float'\n\u0000"
+    },
+    {
+      "id": "N12_swizzle_out_of_range",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'z' : vector field selection out of range\n\u0000"
+    },
+    {
+      "id": "N13_duplicate_lvalue_swizzle",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'assign' :  l-value of swizzle cannot have duplicate components\n\u0000"
+    },
+    {
+      "id": "N14_vector_relational_operator",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: '<' : comparison operator only defined for scalars\nERROR: 0:6: '<' : wrong operand types - no operation '<' exists that takes a left-hand operand of type 'in highp 3-component vector of float' and a right operand of type 'const 3-component vector of float' (or there is no acceptable conversion)\n\u0000"
+    },
+    {
+      "id": "N15_cross_wrong_dimension",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:6: 'cross' : no matching overloaded function found\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'\n\u0000"
+    },
+    {
+      "id": "N16_missing_main",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: Missing main()\n\u0000"
+    },
+    {
+      "id": "N17_legacy_attribute_keyword",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:2: 'attribute' : Illegal use of reserved word\nERROR: 0:2: 'attribute' : syntax error\n\u0000"
+    },
+    {
+      "id": "N18_break_outside_loop",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '' : break statement only allowed in loops and switch statements\n\u0000"
+    }
+  ]
+}
