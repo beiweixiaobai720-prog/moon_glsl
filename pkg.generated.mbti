@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum ShaderStage {
+  Vertex
+  Fragment
+}
+pub impl Show for ShaderStage
+
+// Type aliases
+
+// Traits
