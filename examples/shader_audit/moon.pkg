@@ -1,0 +1,5 @@
+import {
+  "beiweixiaobai720-prog/moon_glsl",
+}
+
+pkgtype(kind: "executable")

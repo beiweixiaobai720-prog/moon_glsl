@@ -36,3 +36,8 @@ jobs:
           moon test --target native --deny-warn
           moon test --target js --deny-warn
           moon test --target wasm-gc --deny-warn
+      - name: Run CLI Example (All Targets)
+        run: |
+          moon run examples/shader_audit --target native
+          moon run examples/shader_audit --target js
+          moon run examples/shader_audit --target wasm-gc
