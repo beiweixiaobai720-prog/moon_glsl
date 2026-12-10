@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/checker"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn check(@ast.TranslationUnit, Stage) -> CheckResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CheckResult {
+  diagnostics : Array[@span.Diagnostic]
+  used_globals : Map[String, Bool]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Stage {
+  Vertex
+  Fragment
+}
+
+// Type aliases
+
+// Traits
