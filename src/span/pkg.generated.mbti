@@ -1,0 +1,62 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/span"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn render_diagnostic(Diagnostic, String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Diagnostic {
+  severity : Severity
+  code : String
+  message : String
+  span : Span
+}
+pub fn Diagnostic::error(String, String, Span) -> Self
+pub fn Diagnostic::warning(String, String, Span) -> Self
+pub impl Show for Diagnostic
+
+pub struct LineIndex {
+  chars : Array[Char]
+  line_starts : Array[Int32]
+}
+pub fn LineIndex::line_count(Self) -> Int32
+pub fn LineIndex::line_text(Self, Int32) -> String
+pub fn LineIndex::new(String) -> Self
+pub fn LineIndex::pos_of(Self, Int32) -> Pos
+pub fn LineIndex::span_of(Self, Int32, Int32) -> Span
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Pos {
+  offset : Int32
+  line : Int32
+  col : Int32
+}
+pub impl Show for Pos
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  Error
+  Warning
+}
+pub impl Show for Severity
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  start : Pos
+  end : Pos
+}
+pub fn Span::dummy() -> Self
+pub fn Span::merge(Self, Self) -> Self
+pub fn Span::point(Pos) -> Self
+pub impl Show for Span
+
+// Type aliases
+
+// Traits
