@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/fmt"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn format_unit(@ast.TranslationUnit, version_header? : String) -> String
+
+pub fn minify_unit(@ast.TranslationUnit, version_header? : String) -> MinifyResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct MinifyResult {
+  code : String
+  renamed_symbols : Int32
+}
+
+// Type aliases
+
+// Traits
