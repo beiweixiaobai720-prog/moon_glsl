@@ -1,0 +1,82 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/reflect"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "beiweixiaobai720-prog/moon_glsl/src/types",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn link_stages(Reflection, Reflection) -> LinkResult
+
+pub fn reflect(@ast.TranslationUnit, used_globals? : Map[String, Bool]) -> Reflection
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FunctionInfo {
+  name : String
+  return_type : @types.GlslType
+  param_types : Array[@types.GlslType]
+  calls : Array[String]
+  reachable_from_main : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InterfaceVar {
+  name : String
+  ty : @types.GlslType
+  location : Int32?
+  interp : @ast.InterpQual?
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinkResult {
+  varyings : Array[LinkedVarying]
+  diagnostics : Array[@span.Diagnostic]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinkedVarying {
+  name : String
+  ty : @types.GlslType
+  interp : @ast.InterpQual?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Reflection {
+  inputs : Array[InterfaceVar]
+  outputs : Array[InterfaceVar]
+  uniforms : Array[UniformInfo]
+  uniform_blocks : Array[UniformBlockInfo]
+  functions : Array[FunctionInfo]
+}
+pub fn Reflection::to_json(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UniformBlockInfo {
+  block_name : String
+  instance_name : String?
+  packing : String
+  members : Array[@types.Std140Member]
+  total_bytes : Int32
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UniformInfo {
+  name : String
+  ty : @types.GlslType
+  precision : @ast.PrecisionQual?
+  is_sampler : Bool
+  used : Bool
+  span : @span.Span
+}
+
+// Type aliases
+
+// Traits
