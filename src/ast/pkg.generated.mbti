@@ -1,0 +1,227 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/ast"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AssignOp {
+  Assign
+  AddAssign
+  SubAssign
+  MulAssign
+  DivAssign
+  ModAssign
+  ShlAssign
+  ShrAssign
+  AndAssign
+  XorAssign
+  OrAssign
+}
+pub impl Show for AssignOp
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BinaryOp {
+  Add
+  Sub
+  Mul
+  Div
+  Mod
+  Shl
+  Shr
+  Lt
+  Le
+  Gt
+  Ge
+  Eq
+  Ne
+  BitAnd
+  BitXor
+  BitOr
+  LogAnd
+  LogXor
+  LogOr
+}
+pub impl Show for BinaryOp
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Decl {
+  Precision(PrecisionQual, String, @span.Span)
+  LayoutDefault(TypeQualifier, @span.Span)
+  StructDecl(String, Array[FieldDecl], @span.Span)
+  InterfaceBlock(TypeQualifier, String, Array[FieldDecl], String?, Expr?, @span.Span)
+  VarDecl(VarDeclData)
+  FuncProto(TypeSpec, String, Array[ParamDecl], @span.Span)
+  FuncDef(TypeSpec, String, Array[ParamDecl], Array[Stmt], @span.Span)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  IntLit(Int32, @span.Span)
+  UintLit(Int32, @span.Span)
+  FloatLit(String, @span.Span)
+  BoolLit(Bool, @span.Span)
+  Ident(String, @span.Span)
+  Unary(UnaryOp, Expr, @span.Span)
+  PostInc(Expr, @span.Span)
+  PostDec(Expr, @span.Span)
+  Binary(BinaryOp, Expr, Expr, @span.Span)
+  Assign(AssignOp, Expr, Expr, @span.Span)
+  Ternary(Expr, Expr, Expr, @span.Span)
+  Call(String, Array[Expr], @span.Span)
+  Index(Expr, Expr, @span.Span)
+  Field(Expr, String, @span.Span)
+  Paren(Expr, @span.Span)
+  Sequence(Array[Expr], @span.Span)
+}
+pub fn Expr::span(Self) -> @span.Span
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FieldDecl {
+  qual : TypeQualifier
+  ty : TypeSpec
+  name : String
+  array_size : Expr?
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ForInit {
+  Empty
+  VarDecl(VarDeclData)
+  Expr(Expr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InterpQual {
+  Flat
+  Smooth
+}
+pub impl Show for InterpQual
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LayoutItem {
+  name : String
+  value : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ParamDecl {
+  qual : TypeQualifier
+  ty : TypeSpec
+  name : String
+  array_size : Expr?
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrecisionQual {
+  Lowp
+  Mediump
+  Highp
+}
+pub impl Show for PrecisionQual
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Stmt {
+  Block(Array[Stmt], @span.Span)
+  VarDecl(VarDeclData)
+  Expr(Expr, @span.Span)
+  If(Expr, Stmt, Stmt?, @span.Span)
+  For(ForInit, Expr?, Expr?, Stmt, @span.Span)
+  While(Expr, Stmt, @span.Span)
+  DoWhile(Stmt, Expr, @span.Span)
+  Switch(Expr, Array[SwitchArm], @span.Span)
+  Return(Expr?, @span.Span)
+  Break(@span.Span)
+  Continue(@span.Span)
+  Discard(@span.Span)
+  Empty(@span.Span)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StorageQual {
+  Const
+  In
+  Out
+  Inout
+  Uniform
+  CentroidIn
+  CentroidOut
+}
+pub impl Show for StorageQual
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SwitchArm {
+  label : SwitchLabel
+  stmts : Array[Stmt]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SwitchLabel {
+  Case(Expr, @span.Span)
+  Default(@span.Span)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TranslationUnit {
+  decls : Array[Decl]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypeQualifier {
+  invariant : Bool
+  interp : InterpQual?
+  layout : Array[LayoutItem]
+  storage : StorageQual?
+  precision : PrecisionQual?
+}
+pub fn TypeQualifier::empty() -> Self
+pub fn TypeQualifier::has_layout_flag(Self, String) -> Bool
+pub fn TypeQualifier::layout_int(Self, String) -> Int32?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypeSpec {
+  name : String
+  is_builtin : Bool
+  array_size : Expr?
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnaryOp {
+  Plus
+  Neg
+  Not
+  BitNot
+  PreInc
+  PreDec
+}
+pub impl Show for UnaryOp
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VarDeclData {
+  qual : TypeQualifier
+  ty : TypeSpec
+  vars : Array[VarDeclarator]
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VarDeclarator {
+  name : String
+  array_size : Expr?
+  init : Expr?
+  span : @span.Span
+}
+
+// Type aliases
+
+// Traits
