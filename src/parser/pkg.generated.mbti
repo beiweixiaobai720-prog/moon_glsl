@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/parser"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "beiweixiaobai720-prog/moon_glsl/src/lexer",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse_source(String) -> ParseResult
+
+pub fn parse_tokens(Array[@lexer.Token]) -> ParseResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ParseResult {
+  unit : @ast.TranslationUnit
+  diagnostics : Array[@span.Diagnostic]
+}
+
+// Type aliases
+
+// Traits
