@@ -1,0 +1,118 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/types"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn align_up(Int32, Int32) -> Int32
+
+pub fn check_builtin_constructor(GlslType, Array[GlslType]) -> Result[GlslType, String]
+
+pub fn check_swizzle(GlslType, String) -> SwizzleResult
+
+pub fn lookup_stage_builtin(String, Bool) -> StageBuiltin?
+
+pub fn resolve_builtin_call(String, Array[GlslType], Bool) -> BuiltinCallResult
+
+pub fn std140_block_layout(Array[(String, GlslType)], Map[String, Array[(String, GlslType)]]) -> Std140Block
+
+pub fn std140_type_metrics(GlslType, Map[String, Array[(String, GlslType)]]) -> Std140Metrics
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BuiltinCallResult {
+  NotBuiltin
+  Matched(GlslType)
+  Error(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlslType {
+  Void
+  Scalar(ScalarKind)
+  Vec(ScalarKind, Int32)
+  Mat(Int32, Int32)
+  Sampler(SamplerKind)
+  Struct(String)
+  Array(GlslType, Int32)
+  Unknown
+}
+pub fn GlslType::component_count(Self) -> Int32?
+pub fn GlslType::from_builtin_name(String) -> Self?
+pub fn GlslType::is_float_gen(Self) -> Bool
+pub fn GlslType::is_int_gen(Self) -> Bool
+pub fn GlslType::is_integer_scalar(Self) -> Bool
+pub fn GlslType::is_num_gen(Self) -> Bool
+pub fn GlslType::is_sampler(Self) -> Bool
+pub fn GlslType::is_signed_num_gen(Self) -> Bool
+pub fn GlslType::is_uint_gen(Self) -> Bool
+pub impl Show for GlslType
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SamplerKind {
+  Sampler2D
+  Sampler3D
+  SamplerCube
+  Sampler2DArray
+  ISampler2D
+  ISampler3D
+  ISamplerCube
+  ISampler2DArray
+  USampler2D
+  USampler3D
+  USamplerCube
+  USampler2DArray
+  Sampler2DShadow
+  SamplerCubeShadow
+  Sampler2DArrayShadow
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScalarKind {
+  Bool
+  Int
+  Uint
+  Float
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StageBuiltin {
+  ty : GlslType
+  writable : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Std140Block {
+  members : Array[Std140Member]
+  total_size : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Std140Member {
+  name : String
+  ty : GlslType
+  offset : Int32
+  size : Int32
+  align : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Std140Metrics {
+  base_align : Int32
+  byte_size : Int32
+  array_stride : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SwizzleResult {
+  Valid(GlslType, Bool)
+  Invalid(String)
+}
+
+// Type aliases
+
+// Traits
