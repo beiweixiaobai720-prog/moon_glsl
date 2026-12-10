@@ -1,0 +1,112 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/lexer"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn lex(String) -> LexResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct LexResult {
+  tokens : Array[Token]
+  diagnostics : Array[@span.Diagnostic]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Token {
+  kind : TokenKind
+  span : @span.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokenKind {
+  Ident(String)
+  IntLit(Int32)
+  UintLit(Int32)
+  FloatLit(String)
+  BoolLit(Bool)
+  KwIf
+  KwElse
+  KwFor
+  KwWhile
+  KwDo
+  KwSwitch
+  KwCase
+  KwDefault
+  KwBreak
+  KwContinue
+  KwReturn
+  KwDiscard
+  KwStruct
+  KwConst
+  KwUniform
+  KwIn
+  KwOut
+  KwInout
+  KwCentroid
+  KwFlat
+  KwSmooth
+  KwInvariant
+  KwLayout
+  KwPrecision
+  KwLowp
+  KwMediump
+  KwHighp
+  TypeKw(String)
+  LParen
+  RParen
+  LBracket
+  RBracket
+  LBrace
+  RBrace
+  Semicolon
+  Comma
+  Dot
+  Question
+  Colon
+  Plus
+  Minus
+  Star
+  Slash
+  Percent
+  PlusPlus
+  MinusMinus
+  Bang
+  Tilde
+  Amp
+  Pipe
+  Caret
+  AndAnd
+  OrOr
+  XorXor
+  Shl
+  Shr
+  Lt
+  Le
+  Gt
+  Ge
+  EqEq
+  NotEq
+  Assign
+  AddAssign
+  SubAssign
+  MulAssign
+  DivAssign
+  ModAssign
+  ShlAssign
+  ShrAssign
+  AndAssign
+  XorAssign
+  OrAssign
+  Eof
+}
+
+// Type aliases
+
+// Traits
