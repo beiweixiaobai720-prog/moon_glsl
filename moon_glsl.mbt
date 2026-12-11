@@ -17,7 +17,7 @@ pub impl Show for ShaderStage with fn output(self, logger) {
 ///|
 /// Return the current package semantic version.
 pub fn version() -> String {
-  "0.1.0"
+  "0.2.0"
 }
 
 ///|

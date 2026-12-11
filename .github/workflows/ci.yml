@@ -12,12 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Install MoonBit Toolchain
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- '1.0.0-rc2+ca74ebe6d'
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
       - run: moon version --all
-      - run: moon update
+      - run: python3 scripts/sync_conformance.py --check
+      - run: python3 scripts/build_playground.py --check
       - name: Format Check
         run: |
           moon fmt
@@ -41,3 +45,8 @@ jobs:
           moon run examples/shader_audit --target native
           moon run examples/shader_audit --target js
           moon run examples/shader_audit --target wasm-gc
+      - name: Run throughput benchmark
+        run: |
+          for target in native js wasm-gc; do
+            moon run examples/bench --target "$target" --release
+          done
