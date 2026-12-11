@@ -10,6 +10,7 @@ pub(all) enum Stage {
 /// Output of semantic checking a parsed `TranslationUnit`.
 #derive(Eq, Debug)
 pub(all) struct CheckResult {
+  expression_types : Map[(Int32, Int32), @types.GlslType]
   array_lengths : Map[Int32, Int32]
   diagnostics : Array[@span.Diagnostic]
   used_globals : Map[String, Bool]
@@ -36,6 +37,7 @@ priv struct FuncSig {
 
 ///|
 priv struct Checker {
+  expression_types : Map[(Int32, Int32), @types.GlslType]
   array_lengths : Map[Int32, Int32]
   stage : Stage
   diags : Array[@span.Diagnostic]
@@ -57,6 +59,7 @@ priv struct Checker {
 ///|
 fn Checker::new(stage : Stage) -> Checker {
   Checker::{
+    expression_types: Map([]),
     array_lengths: Map([]),
     stage,
     diags: [],
@@ -459,6 +462,14 @@ fn Checker::check_binary_types(
 
 ///|
 fn Checker::check_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
+  let ty = self.infer_expr(expr)
+  let span = expr.span()
+  self.expression_types[(span.start.offset, span.end.offset)] = ty
+  ty
+}
+
+///|
+fn Checker::infer_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
   match expr {
     @ast.Expr::IntLit(_, _) => @types.GlslType::Scalar(@types.ScalarKind::Int)
     @ast.Expr::UintLit(_, _) => @types.GlslType::Scalar(@types.ScalarKind::Uint)
@@ -1299,6 +1310,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
     }
   }
   CheckResult::{
+    expression_types: c.expression_types,
     array_lengths: c.array_lengths,
     diagnostics: c.diags,
     used_globals: c.used_globals,

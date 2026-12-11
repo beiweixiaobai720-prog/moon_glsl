@@ -4,6 +4,7 @@ package "beiweixiaobai720-prog/moon_glsl/src/checker"
 import {
   "beiweixiaobai720-prog/moon_glsl/src/ast",
   "beiweixiaobai720-prog/moon_glsl/src/span",
+  "beiweixiaobai720-prog/moon_glsl/src/types",
   "moonbitlang/core/debug",
 }
 
@@ -15,6 +16,7 @@ pub fn check(@ast.TranslationUnit, Stage) -> CheckResult
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) struct CheckResult {
+  expression_types : Map[(Int32, Int32), @types.GlslType]
   array_lengths : Map[Int32, Int32]
   diagnostics : Array[@span.Diagnostic]
   used_globals : Map[String, Bool]
