@@ -1,0 +1,7 @@
+import {
+  "beiweixiaobai720-prog/moon_glsl",
+  "moonbitlang/core/bench" @clock,
+  "moonbitlang/core/encoding/utf8",
+}
+
+pkgtype(kind: "executable")
