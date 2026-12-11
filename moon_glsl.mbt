@@ -127,6 +127,15 @@ pub fn analyze(
   stage : ShaderStage,
   defines~ : Map[String, String] = Map([]),
 ) -> AnalysisReport {
+  analyze_checked(source, stage, defines~).0
+}
+
+///|
+fn analyze_checked(
+  source : String,
+  stage : ShaderStage,
+  defines~ : Map[String, String],
+) -> (AnalysisReport, @checker.CheckResult, @preproc.PreprocessResult) {
   let pp = @preproc.preprocess(source, defines~)
   let original = @span.LineIndex::new(source)
   let lexed = @lexer.lex(pp.source)
@@ -150,15 +159,19 @@ pub fn analyze(
   for d in checked.diagnostics {
     diags.push(original_diagnostic(d, pp, original))
   }
-  AnalysisReport::{
-    stage,
-    preprocessed: pp.source,
-    version: pp.version,
-    extensions: pp.extensions,
-    unit: parsed.unit,
-    reflection: refl,
-    diagnostics: diags,
-  }
+  (
+    AnalysisReport::{
+      stage,
+      preprocessed: pp.source,
+      version: pp.version,
+      extensions: pp.extensions,
+      unit: parsed.unit,
+      reflection: refl,
+      diagnostics: diags,
+    },
+    checked,
+    pp,
+  )
 }
 
 ///|
@@ -260,5 +273,32 @@ pub fn minify_shader(
         version_header=version_header_from(pp.version),
       ),
     )
+  }
+}
+
+///|
+/// Translate a single GLSL ES shader and reflect its WebGPU bindings.
+pub fn to_wgsl(
+  source : String,
+  stage : ShaderStage,
+  defines~ : Map[String, String] = Map([]),
+) -> Result[@wgsl.WgslOutput, Array[@span.Diagnostic]] {
+  let (report, checked, pp) = analyze_checked(source, stage, defines~)
+  if !report.is_ok() {
+    return Err(report.errors())
+  }
+  let output = @wgsl.transpile_checked(
+    report.unit,
+    to_checker_stage(stage),
+    checked,
+  )
+  let index = @span.LineIndex::new(source)
+  let diagnostics = report.warnings() +
+    output.diagnostics.map(d => original_diagnostic(d, pp, index))
+  let output = { ..output, diagnostics, }
+  if output.diagnostics.any(d => d.severity == Error) {
+    Err(output.diagnostics)
+  } else {
+    Ok(output)
   }
 }

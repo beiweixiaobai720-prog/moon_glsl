@@ -82,6 +82,17 @@ fn main {
     }
     Err(_) => println("Minification failed unexpectedly")
   }
+  println("\n--- WebGPU WGSL and resource bindings ---")
+  match @moon_glsl.to_wgsl(fragment_src, Fragment, defines={ "USE_FOG": "1" }) {
+    Ok(w) => {
+      println(w.code[:w.code.length().min(640)])
+      println(w.bindings_to_json())
+    }
+    Err(ds) =>
+      for d in ds {
+        println(d)
+      }
+  }
   println("\n--- Offline WebGL2 Bug-Catch Demo ---")
   let buggy =
     #|#version 300 es
