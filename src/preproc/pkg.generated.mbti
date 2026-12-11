@@ -21,6 +21,7 @@ pub(all) struct ExtensionDirective {
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PreprocessResult {
+  origins : Array[(Int32, Int32)]
   source : String
   version : VersionDirective?
   extensions : Array[ExtensionDirective]

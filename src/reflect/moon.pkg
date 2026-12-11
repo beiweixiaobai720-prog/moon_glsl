@@ -1,4 +1,5 @@
 import {
+  "beiweixiaobai720-prog/moon_glsl/src/checker",
   "beiweixiaobai720-prog/moon_glsl/src/span",
   "beiweixiaobai720-prog/moon_glsl/src/ast",
   "beiweixiaobai720-prog/moon_glsl/src/types",
@@ -6,5 +7,4 @@ import {
 
 import {
   "beiweixiaobai720-prog/moon_glsl/src/parser",
-  "beiweixiaobai720-prog/moon_glsl/src/checker",
 } for "test"

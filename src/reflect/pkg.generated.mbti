@@ -11,7 +11,7 @@ import {
 // Values
 pub fn link_stages(Reflection, Reflection) -> LinkResult
 
-pub fn reflect(@ast.TranslationUnit, used_globals? : Map[String, Bool]) -> Reflection
+pub fn reflect(@ast.TranslationUnit, array_lengths? : Map[Int32, Int32], used_globals? : Map[String, Bool]) -> Reflection
 
 // Errors
 

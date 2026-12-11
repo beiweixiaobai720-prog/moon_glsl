@@ -73,18 +73,8 @@ pub(all) struct LinkResult {
 }
 
 ///|
-fn eval_arr_len(expr : @ast.Expr?) -> Int32 {
-  match expr {
-    None => 0
-    Some(@ast.Expr::IntLit(n, _)) => n
-    Some(@ast.Expr::UintLit(n, _)) => n
-    Some(@ast.Expr::Paren(inner, _)) => eval_arr_len(Some(inner))
-    _ => 1
-  }
-}
-
-///|
 fn resolve_ref_type(
+  lengths : Map[Int32, Int32],
   spec : @ast.TypeSpec,
   decl_arr : @ast.Expr?,
 ) -> @types.GlslType {
@@ -93,11 +83,19 @@ fn resolve_ref_type(
     None => @types.GlslType::Struct(spec.name)
   }
   let s1 = match spec.array_size {
-    Some(e) => @types.GlslType::Array(base, eval_arr_len(Some(e)))
+    Some(e) =>
+      @types.GlslType::Array(
+        base,
+        lengths.get(e.span().start.offset).unwrap_or(0),
+      )
     None => base
   }
   match decl_arr {
-    Some(e) => @types.GlslType::Array(s1, eval_arr_len(Some(e)))
+    Some(e) =>
+      @types.GlslType::Array(
+        s1,
+        lengths.get(e.span().start.offset).unwrap_or(0),
+      )
     None => s1
   }
 }
@@ -207,8 +205,13 @@ fn collect_stmt_calls(stmt : @ast.Stmt, out : Array[String]) -> Unit {
 /// Extract static shader reflection, `std140` UBO layouts, and call-graph reachability.
 pub fn reflect(
   unit : @ast.TranslationUnit,
+  array_lengths? : Map[Int32, Int32],
   used_globals~ : Map[String, Bool] = Map([]),
 ) -> Reflection {
+  let lengths = match array_lengths {
+    Some(m) => m
+    None => @checker.check(unit, Vertex).array_lengths
+  }
   let inputs : Array[InterfaceVar] = []
   let outputs : Array[InterfaceVar] = []
   let uniforms : Array[UniformInfo] = []
@@ -224,7 +227,7 @@ pub fn reflect(
       @ast.Decl::StructDecl(sname, fields, _) => {
         let flist : Array[(String, @types.GlslType)] = []
         for f in fields {
-          flist.push((f.name, resolve_ref_type(f.ty, f.array_size)))
+          flist.push((f.name, resolve_ref_type(lengths, f.ty, f.array_size)))
         }
         structs.set(sname, flist)
       }
@@ -240,7 +243,7 @@ pub fn reflect(
             for v in vd.vars {
               inputs.push(InterfaceVar::{
                 name: v.name,
-                ty: resolve_ref_type(vd.ty, v.array_size),
+                ty: resolve_ref_type(lengths, vd.ty, v.array_size),
                 location: vd.qual.layout_int("location"),
                 interp: vd.qual.interp,
                 span: v.span,
@@ -250,7 +253,7 @@ pub fn reflect(
             for v in vd.vars {
               outputs.push(InterfaceVar::{
                 name: v.name,
-                ty: resolve_ref_type(vd.ty, v.array_size),
+                ty: resolve_ref_type(lengths, vd.ty, v.array_size),
                 location: vd.qual.layout_int("location"),
                 interp: vd.qual.interp,
                 span: v.span,
@@ -258,7 +261,7 @@ pub fn reflect(
             }
           Some(@ast.StorageQual::Uniform) =>
             for v in vd.vars {
-              let ty = resolve_ref_type(vd.ty, v.array_size)
+              let ty = resolve_ref_type(lengths, vd.ty, v.array_size)
               uniforms.push(UniformInfo::{
                 name: v.name,
                 ty,
@@ -281,7 +284,7 @@ pub fn reflect(
           }
           let pairs : Array[(String, @types.GlslType)] = []
           for f in fields {
-            pairs.push((f.name, resolve_ref_type(f.ty, f.array_size)))
+            pairs.push((f.name, resolve_ref_type(lengths, f.ty, f.array_size)))
           }
           let blk = @types.std140_block_layout(pairs, structs)
           uniform_blocks.push(UniformBlockInfo::{
@@ -294,8 +297,10 @@ pub fn reflect(
           })
         }
       @ast.Decl::FuncDef(ret_spec, fname, params, body, _) => {
-        let ret = resolve_ref_type(ret_spec, None)
-        let ptys = params.map(fn(p) { resolve_ref_type(p.ty, p.array_size) })
+        let ret = resolve_ref_type(lengths, ret_spec, None)
+        let ptys = params.map(fn(p) {
+          resolve_ref_type(lengths, p.ty, p.array_size)
+        })
         let all_calls : Array[String] = []
         for s in body {
           collect_stmt_calls(s, all_calls)

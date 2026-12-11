@@ -112,3 +112,48 @@ test "format_shader preserves version header and canonical structure" {
     Err(_) => fail("format_shader failed")
   }
 }
+
+///|
+test "scalar constants flow through scopes, array length, signatures and reflection" {
+  let src =
+    #|const float f = 1.25 + 0.75;
+    #|const uint mask = (0xffffffffu >> 30u) ^ 1u;
+    #|const int n = bool(mask) && (f >= 2.0) ? int(mask) + 2 : 1;
+    #|struct S { float weights[n]; };
+    #|uniform float taps[n];
+    #|layout(std140) uniform Frame { S kernel[taps.length()]; } frame;
+    #|float sampleTap(float a[n]) { const int n = 2; float b[n]; return a[b.length()]; }
+    #|void main(){ gl_Position = vec4(sampleTap(taps) + frame.kernel[0].weights[0]); }
+  let r = @moon_glsl.analyze(src, Vertex)
+  assert_true(r.is_ok(), msg=r.render_diagnostics(src))
+  assert_eq(r.reflection.uniform_blocks[0].total_bytes, 256)
+}
+
+///|
+test "constant errors locate the bound, divisor, and repeated labels" {
+  for
+    pair in [
+      ("uniform int n; float a[n];", "n"),
+      ("float a[-1];", "-1"),
+      ("const int k = 1 / 0;", "0"),
+      ("const int k = 4 % 0;", "0"),
+    ] {
+    let src = "#version 300 es\r\n/* bounds */ " + pair.0 + " void main(){}"
+    let errors = @moon_glsl.analyze(src, Vertex).errors()
+    assert_true(errors.length() > 0)
+    let span = errors[0].span
+    assert_eq(src[span.start.offset:span.end.offset].to_owned(), pair.1)
+  }
+  let r = @moon_glsl.analyze(
+    "void main(){switch(1){case 2:break;case 1+1:break;default:break;default:break;}}",
+    Vertex,
+  )
+  assert_eq(r.errors().length(), 2)
+}
+
+///|
+test "folded bound diagnostic points to original macro invocation" {
+  let src = "#version 300 es\n#define TWICE(x) ((x)+(x))\nfloat a[2 / TWICE(0)]; void main(){}"
+  let span = @moon_glsl.analyze(src, Vertex).errors()[0].span
+  assert_eq(src[span.start.offset:span.end.offset].to_owned(), "TWICE(0)")
+}

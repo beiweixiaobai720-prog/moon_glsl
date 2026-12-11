@@ -1107,7 +1107,10 @@ fn Parser::parse_postfix_expr(self : Parser) -> @ast.Expr {
           Some((fname, fspan)) =>
             // Support `.length()` method call on arrays/vectors/matrices
             if fname == "length" && self.peek_kind() == @lexer.TokenKind::LParen {
-              let (_args, end_span) = self.parse_call_args()
+              let (args, end_span) = self.parse_call_args()
+              if !args.is_empty() {
+                self.error("length() takes no arguments", end_span)
+              }
               expr = @ast.Expr::Call(
                 "__method_length",
                 [expr],

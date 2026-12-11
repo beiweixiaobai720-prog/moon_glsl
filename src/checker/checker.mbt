@@ -10,6 +10,7 @@ pub(all) enum Stage {
 /// Output of semantic checking a parsed `TranslationUnit`.
 #derive(Eq, Debug)
 pub(all) struct CheckResult {
+  array_lengths : Map[Int32, Int32]
   diagnostics : Array[@span.Diagnostic]
   used_globals : Map[String, Bool]
 }
@@ -21,6 +22,7 @@ priv struct VarSymbol {
   is_global : Bool
   is_uniform : Bool
   span : @span.Span
+  constant : ConstValue?
   mut used : Bool
 }
 
@@ -32,6 +34,7 @@ priv struct FuncSig {
 
 ///|
 priv struct Checker {
+  array_lengths : Map[Int32, Int32]
   stage : Stage
   diags : Array[@span.Diagnostic]
   structs : Map[String, Array[(String, @types.GlslType)]]
@@ -48,6 +51,7 @@ priv struct Checker {
 ///|
 fn Checker::new(stage : Stage) -> Checker {
   Checker::{
+    array_lengths: Map([]),
     stage,
     diags: [],
     structs: Map([]),
@@ -136,17 +140,6 @@ fn Checker::lookup_var(self : Checker, name : String) -> VarSymbol? {
 }
 
 ///|
-fn eval_const_array_len(expr : @ast.Expr?) -> Int32 {
-  match expr {
-    None => 0
-    Some(@ast.Expr::IntLit(n, _)) => n
-    Some(@ast.Expr::UintLit(n, _)) => n
-    Some(@ast.Expr::Paren(inner, _)) => eval_const_array_len(Some(inner))
-    _ => 1
-  }
-}
-
-///|
 fn type_needs_float_precision(ty : @types.GlslType) -> Bool {
   match ty {
     Scalar(Float) | Vec(Float, _) | Mat(_, _) => true
@@ -172,12 +165,11 @@ fn Checker::resolve_type(
       }
   }
   let with_spec_arr = match spec.array_size {
-    Some(e) => @types.GlslType::Array(base, eval_const_array_len(Some(e)))
+    Some(e) => @types.GlslType::Array(base, self.array_length(e))
     None => base
   }
   match decl_arr {
-    Some(e) =>
-      @types.GlslType::Array(with_spec_arr, eval_const_array_len(Some(e)))
+    Some(e) => @types.GlslType::Array(with_spec_arr, self.array_length(e))
     None => with_spec_arr
   }
 }
@@ -851,6 +843,14 @@ fn Checker::check_var_decl_data(
       writable,
       is_global,
       is_uniform,
+      constant: if vd.qual.storage == Some(@ast.StorageQual::Const) {
+        match decl.init {
+          Some(e) => self.fold(e)
+          None => None
+        }
+      } else {
+        None
+      },
       span: decl.span,
       used: false,
     })
@@ -954,11 +954,23 @@ fn Checker::check_stmt(self : Checker, stmt : @ast.Stmt) -> Unit {
         )
       }
       self.switch_depth = self.switch_depth + 1
+      let cases : Map[Int32, Bool] = Map([])
+      let mut has_default = false
       for arm in arms {
         match arm.label {
           @ast.SwitchLabel::Case(ce, _) => {
             let ct = self.check_expr(ce)
-            if ct != @types.GlslType::Unknown && !ct.is_integer_scalar() {
+            match self.fold(ce) {
+              Some(I(n)) | Some(U(n)) => {
+                if cases.contains(n) {
+                  self.err("E312", "duplicate case value", ce.span())
+                }
+                cases.set(n, true)
+              }
+              _ =>
+                self.err("E312", "case requires a constant integer", ce.span())
+            }
+            if ct != st || !ct.is_integer_scalar() {
               self.err(
                 "E301",
                 "'case' label must be integer constant",
@@ -966,7 +978,12 @@ fn Checker::check_stmt(self : Checker, stmt : @ast.Stmt) -> Unit {
               )
             }
           }
-          @ast.SwitchLabel::Default(_) => ()
+          @ast.SwitchLabel::Default(span) => {
+            if has_default {
+              self.err("E312", "duplicate default label", span)
+            }
+            has_default = true
+          }
         }
         for s in arm.stmts {
           self.check_stmt(s)
@@ -1065,8 +1082,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
           Some(iname) => {
             let base = @types.GlslType::Struct(bname)
             let itype = match arr_expr {
-              Some(ae) =>
-                @types.GlslType::Array(base, eval_const_array_len(Some(ae)))
+              Some(ae) => @types.GlslType::Array(base, c.array_length(ae))
               None => base
             }
             c.define_var(iname, VarSymbol::{
@@ -1075,6 +1091,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
               is_global: true,
               is_uniform,
               span,
+              constant: None,
               used: false,
             })
           }
@@ -1086,6 +1103,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
                 is_global: true,
                 is_uniform,
                 span,
+                constant: None,
                 used: false,
               })
             }
@@ -1136,6 +1154,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
               is_global: false,
               is_uniform: false,
               span: p.span,
+              constant: None,
               used: true,
             })
           }
@@ -1158,5 +1177,9 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       )
     }
   }
-  CheckResult::{ diagnostics: c.diags, used_globals: c.used_globals, }
+  CheckResult::{
+    array_lengths: c.array_lengths,
+    diagnostics: c.diags,
+    used_globals: c.used_globals,
+  }
 }
