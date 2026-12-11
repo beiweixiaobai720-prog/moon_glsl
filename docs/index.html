@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182435">
+  <title>moon_glsl · Shader Playground</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="mast"><div class="frame mast-inner">
+    <span class="brand"><i class="mark" aria-hidden="true"></i>moon_glsl</span>
+    <span class="breadcrumb">/ &nbsp; Playground</span>
+    <span class="runtime">Compiler <span id="version"></span></span>
+  </div></header>
+  <main class="frame">
+    <h1>Shader Playground</h1>
+    <div class="controls">
+      <label>Preset<select id="preset"></select></label>
+      <label>Stage<select id="stage"><option value="vertex">Vertex</option><option value="fragment">Fragment</option></select></label>
+      <label>Defines<input id="defines" placeholder="USE_FOG=1" spellcheck="false" aria-describedby="define-help"></label>
+      <span class="sr" id="define-help">Separate NAME or NAME=value entries with spaces or commas.</span>
+      <div class="timing"><span>Compile time</span><output id="time">—</output></div>
+      <button id="copy" type="button">Copy output</button>
+    </div>
+
+    <div class="workspace">
+      <section class="editor-card" aria-label="GLSL editors">
+        <div class="editor-heading"><h2>Source</h2><span>GLSL ES 3.00</span></div>
+        <div id="editors"></div>
+      </section>
+      <section class="result-card" aria-label="Compiler output">
+        <div class="result-heading"><h2>Output</h2><span id="status" role="status">Loading engine…</span></div>
+        <div id="tabs" role="tablist" aria-label="Compiler tools"></div>
+        <div id="result" role="tabpanel" tabindex="0"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
