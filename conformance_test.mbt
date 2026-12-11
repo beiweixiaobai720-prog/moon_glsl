@@ -1,12 +1,36 @@
 ///|
 test "WebGL2 corpus verdicts" {
+  let failures : Array[String] = []
   for tc in corpus_cases() {
     let (id, stage, expect_valid, src) = tc
     let rep = @moon_glsl.analyze(src, stage)
     if rep.is_ok() != expect_valid {
-      fail(
+      failures.push(
         "conformance mismatch on \{id}: expected valid=\{expect_valid}, got is_ok=\{rep.is_ok()}, \{rep.render_diagnostics(src)}",
       )
+    }
+    if expect_valid {
+      match @moon_glsl.format_shader(src) {
+        Ok(formatted) => {
+          if @moon_glsl.format_shader(formatted) != Ok(formatted) {
+            failures.push("\{id}: non-idempotent format")
+          }
+          let r = @moon_glsl.analyze(formatted, stage)
+          if !r.is_ok() {
+            failures.push("\{id} formatted: " + r.render_diagnostics(formatted))
+          }
+        }
+        Err(_) => failures.push("\{id}: could not format")
+      }
+      match @moon_glsl.minify_shader(src) {
+        Ok(m) => {
+          let r = @moon_glsl.analyze(m.code, stage)
+          if !r.is_ok() {
+            failures.push("\{id} minified: " + r.render_diagnostics(m.code))
+          }
+        }
+        Err(_) => failures.push("\{id}: could not minify")
+      }
     }
     if id == "P03_std140_ubo_packing" {
       // Exact parity against Chromium ANGLE WebGL2 gl.UNIFORM_OFFSET / UNIFORM_BLOCK_DATA_SIZE
@@ -18,6 +42,9 @@ test "WebGL2 corpus verdicts" {
       assert_eq(blk.members[3].offset, 80)
       assert_eq(blk.members[4].offset, 92)
     }
+  }
+  if !failures.is_empty() {
+    fail(failures.join("\n"))
   }
 }
 

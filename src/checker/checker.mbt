@@ -30,6 +30,8 @@ priv struct VarSymbol {
 priv struct FuncSig {
   ret : @types.GlslType
   params : Array[@types.GlslType]
+  modes : Array[@ast.StorageQual?]
+  key : String
 }
 
 ///|
@@ -41,6 +43,8 @@ priv struct Checker {
   outputs : Map[String, Bool]
   sampler_precision : Map[String, Bool]
   blocks : Map[String, Array[(String, @types.GlslType)]]
+  edges : Map[String, Array[(String, @span.Span)]]
+  mut caller : String?
   funcs : Map[String, Array[FuncSig]]
   scopes : Array[Map[String, VarSymbol]]
   used_globals : Map[String, Bool]
@@ -60,6 +64,8 @@ fn Checker::new(stage : Stage) -> Checker {
     outputs: Map([]),
     sampler_precision: Map([]),
     blocks: Map([]),
+    edges: Map([]),
+    caller: None,
     funcs: Map([]),
     scopes: [Map([])],
     used_globals: Map([]),
@@ -555,6 +561,16 @@ fn Checker::check_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
     @ast.Expr::Binary(op, lhs, rhs, span) => {
       let lt = self.check_expr(lhs)
       let rt = self.check_expr(rhs)
+      if (op == Div || op == Mod) &&
+        self.fold(rhs) is Some(divisor) &&
+        divisor.number() == 0 &&
+        self.fold(lhs) is Some(_) {
+        self.err(
+          "E312",
+          "division or remainder by zero in constant expression",
+          rhs.span(),
+        )
+      }
       self.check_binary_types(op, lt, rt, span)
     }
     @ast.Expr::Assign(op, lhs, rhs, span) => {
@@ -790,6 +806,14 @@ fn Checker::check_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
                 }
               }
               if ok {
+                for i, mode in sig.modes {
+                  if mode is Some(Out | Inout) {
+                    ignore(self.check_expr_lvalue(args[i]))
+                  }
+                }
+                if self.caller is Some(caller) {
+                  self.edges.get_or_init(caller, () => []).push((sig.key, span))
+                }
                 return sig.ret
               }
             }
@@ -1188,12 +1212,22 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       @ast.Decl::FuncProto(ret_spec, fname, params, _) => {
         let ret = c.resolve_type(ret_spec, None)
         let ptys = params.map(fn(p) { c.resolve_type(p.ty, p.array_size) })
-        c.register_func(fname, FuncSig::{ ret, params: ptys, })
+        c.register_func(fname, FuncSig::{
+          ret,
+          params: ptys,
+          modes: params.map(p => p.qual.storage),
+          key: signature_key(fname, ptys),
+        })
       }
       @ast.Decl::FuncDef(ret_spec, fname, params, _, span) => {
         let ret = c.resolve_type(ret_spec, None)
         let ptys = params.map(fn(p) { c.resolve_type(p.ty, p.array_size) })
-        c.register_func(fname, FuncSig::{ ret, params: ptys, })
+        c.register_func(fname, FuncSig::{
+          ret,
+          params: ptys,
+          modes: params.map(p => p.qual.storage),
+          key: signature_key(fname, ptys),
+        })
         if fname == "main" {
           has_main = true
           if ret != @types.GlslType::Void || params.length() != 0 {
@@ -1215,7 +1249,13 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
   // Pass 2: check function bodies
   for decl in unit.decls {
     match decl {
-      @ast.Decl::FuncDef(ret_spec, _fname, params, body, _) => {
+      @ast.Decl::FuncDef(ret_spec, fname, params, body, _) => {
+        c.caller = Some(
+          signature_key(
+            fname,
+            params.map(p => c.resolve_type(p.ty, p.array_size)),
+          ),
+        )
         c.current_ret = c.resolve_type(ret_spec, None)
         c.push_scope()
         for p in params {
@@ -1247,6 +1287,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       _ => ()
     }
   }
+  c.check_recursion()
   // Emit unused uniform warnings (helpful for dead-uniform cleanup in WebGL2 pipelines)
   for name, sym in c.scopes[0] {
     if sym.is_uniform && !sym.used {

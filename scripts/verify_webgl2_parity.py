@@ -65,12 +65,17 @@ def main():
     ok = matched == len(cases) and all(c["match"] for c in result["link_cases"])
     print(f"WebGL2 renderer: {result['renderer']}")
     print(f"Driver parity: {matched}/{len(cases)} ({matched / len(cases):.1%})")
+    links = result["link_cases"]
+    print(f"Stage link parity: {sum(pair['match'] for pair in links)}/{len(links)}")
     for name, expected in reflections.items():
         actual = result["layouts"][name]
         match = actual == expected
         actual["match"] = match
         ok &= match
-        print(f"{name}: {len(actual['members'])} uniforms, {actual['total_bytes']} bytes, match={match}")
+        names = set(actual["members"]) | set(expected["members"])
+        hits = sum(actual["members"].get(n) == expected["members"].get(n) for n in names)
+        print(f"{name}: {hits}/{len(names)} uniform layouts ({hits / len(names):.1%}), "
+              f"block {actual['total_bytes']}/{expected['total_bytes']} bytes")
         if not match:
             print("MoonBit:", expected, "\nWebGL2:", actual)
     for tc in result["cases"] + result["link_cases"]:

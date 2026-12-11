@@ -147,6 +147,606 @@
       "log": ""
     },
     {
+      "id": "P19_complex_pbr_ubo",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P20_cook_torrance_ibl",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P21_pcf_shadow",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P22_weighted_skinning",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P23_deferred_mrt",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P24_ssao_hemisphere",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P25_bloom_soft_knee",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P26_aces_filmic",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P27_fxaa_directional",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P28_instanced_foliage",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P29_sdf_raymarch",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P30_terrain_value_noise",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P31_water_fresnel",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P32_particle_billboard",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P33_packed_velocity",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P34_decode_motion",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P35_hashed_instance_phase",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P36_gaussian_separable",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P37_depth_linearization",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P38_sobel_edges",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P39_taa_history_clamp",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P40_bilateral_depth_blur",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P41_chromatic_aberration",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P42_lens_barrel",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P43_lut_color_grade",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P44_normal_from_height",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P45_rgbe_decode",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P46_msdf_text",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P47_alpha_mask",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P48_premultiplied_over",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P49_log_luminance",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P50_dof_coc",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P51_motion_blur",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P52_radial_shafts",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P53_octahedral_normal",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P54_triplanar_mapping",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P55_latlong_environment",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P56_tangent_normal_map",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P57_analytic_wireframe",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P58_fog_extinction",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P59_variance_shadow",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P60_point_sprite_falloff",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P61_double_sided_foliage",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P62_soft_particles",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P63_rounded_panel",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P64_parallax_occlusion",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P65_weighted_oit_resolve",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P66_checker_antialias",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P67_fullscreen_triangle",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P68_skybox_far_plane",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P69_velocity_reprojection",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P70_inverse_transpose",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P71_morph_targets",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P72_terrain_heightfield",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P73_quadratic_bezier",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P74_ribbon_extrusion",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P75_point_perspective",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P76_sprite_atlas",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P77_dual_uv_projector",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P78_quaternion_instance",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P79_centroid_uv",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P80_stable_depth_pass",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P81_cascade_const_bounds",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P82_packed_affine",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P83_centroid_lightmap",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P84_material_array_layer",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P85_switch_color_modes",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P86_hammersley_bit_reverse",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P87_yuv_conversion",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P88_shading_frame_out",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P89_front_to_back_volume",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P90_cutout_permutation",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P91_histogram_bins",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P92_struct_array_parameter",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "P93_nested_material_constructor",
+      "stage": "fragment",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
       "id": "N01_implicit_int_to_float_init",
       "stage": "fragment",
       "expect_valid": false,
@@ -291,12 +891,340 @@
       "log": "ERROR: 0:5: '' : break statement only allowed in loops and switch statements"
     },
     {
-      "id": "P19_complex_pbr_ubo",
+      "id": "N19_nonconstant_uniform_bound",
       "stage": "vertex",
-      "expect_valid": true,
-      "driver_valid": true,
+      "expect_valid": false,
+      "driver_valid": false,
       "match": true,
-      "log": ""
+      "log": "ERROR: 0:3: '' : constant expression required\nERROR: 0:3: '' : array size must be a constant integer expression"
+    },
+    {
+      "id": "N20_negative_local_bound",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '' : array size must be non-negative"
+    },
+    {
+      "id": "N21_zero_member_bound",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: '' : array size must be greater than zero"
+    },
+    {
+      "id": "N22_float_block_dimension",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: '' : array size must be a constant integer expression"
+    },
+    {
+      "id": "N23_parameter_dynamic_extent",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: '' : constant expression required\nERROR: 0:3: '' : array size must be a constant integer expression"
+    },
+    {
+      "id": "N24_repeat_folded_case",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'case' : duplicate case label"
+    },
+    {
+      "id": "N25_duplicate_default",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'default' : duplicate default label"
+    },
+    {
+      "id": "N26_runtime_case",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '' : constant expression required\nERROR: 0:5: 'case' : case label must be constant"
+    },
+    {
+      "id": "N27_case_signedness",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'case' : case label type does not match switch init-expression type"
+    },
+    {
+      "id": "N28_float_switch",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'switch' : init-expression in a switch statement must be a scalar integer"
+    },
+    {
+      "id": "N29_recursive_lighting",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: Recursive function call in the following call chain:bounce) -> bounce)"
+    },
+    {
+      "id": "N30_bad_main_parameter",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:4: 'main' : function cannot take any parameter(s)"
+    },
+    {
+      "id": "N31_outside_continue",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '' : continue statement only allowed in loops"
+    },
+    {
+      "id": "N32_integer_loop_guard",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '' : boolean expression expected"
+    },
+    {
+      "id": "N33_invariant_sampler",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'invariant' : Cannot be qualified as invariant."
+    },
+    {
+      "id": "N34_invariant_vertex_attribute",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'invariant' : Cannot be qualified as invariant."
+    },
+    {
+      "id": "N35_invariant_fragment_varying",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'invariant' : Cannot be qualified as invariant."
+    },
+    {
+      "id": "N36_standalone_invariant_local",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'invariant' : Cannot be qualified as invariant."
+    },
+    {
+      "id": "N37_centroid_interpolation_order",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'qualifier sequence' : Storage qualifiers have to be after interpolation qualifiers."
+    },
+    {
+      "id": "N38_centroid_fragment_color",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'out' : invalid qualifier combination"
+    },
+    {
+      "id": "N39_centroid_vertex_attribute",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'in' : invalid qualifier combination"
+    },
+    {
+      "id": "N40_integer_varying_smooth",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'out' : must use 'flat' interpolation here"
+    },
+    {
+      "id": "N41_unqualified_integer_sampler",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'usampler2D' : No precision specified"
+    },
+    {
+      "id": "N42_mutate_uniform_member",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'assign' : l-value required (can't modify a uniform \"frame\")"
+    },
+    {
+      "id": "N43_mutate_const_array",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '++' : l-value required (can't modify a const)"
+    },
+    {
+      "id": "N44_invalid_hex_literal",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '0xG' : invalid number\nERROR: 0:5: ';' : syntax error"
+    },
+    {
+      "id": "N45_invalid_exponent",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '1.0e' : invalid number\nERROR: 0:5: ';' : syntax error"
+    },
+    {
+      "id": "N46_illegal_token",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '@' : invalid character\nERROR: 0:5: 'vec3' : syntax error"
+    },
+    {
+      "id": "N47_unterminated_comment",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:7: 'EOF while in a comment' : unexpected end of file found in comment\nERROR: 0:7: '' : syntax error"
+    },
+    {
+      "id": "N48_unclosed_feature_guard",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: 'ifdef' : unexpected end of file found in conditional block"
+    },
+    {
+      "id": "N49_preprocessor_error",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:3: '' :  unsupported material pass"
+    },
+    {
+      "id": "N50_missing_semicolon",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:4: 'void' : syntax error"
+    },
+    {
+      "id": "N51_unterminated_constructor",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: ';' : syntax error"
+    },
+    {
+      "id": "N52_missing_struct_field",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'direction' :  no such field in structure\nERROR: 0:5: 'constructor' : a struct cannot be used as a constructor argument for this type"
+    },
+    {
+      "id": "N53_overload_no_match",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'lobe' : no matching overloaded function found"
+    },
+    {
+      "id": "N54_matrix_shape_mismatch",
+      "stage": "vertex",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '*' : wrong operand types - no operation '*' exists that takes a left-hand operand of type 'uniform highp 2X3 matrix of float' and a right operand of type 'in highp 3-component vector of float' (or there is no acceptable conversion)\nERROR: 0:5: 'constructor' : too many arguments"
+    },
+    {
+      "id": "N55_branch_type_mismatch",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '?:' : mismatching ternary operator operand types 'const 4-component vector of float and 'const 3-component vector of float'\nERROR: 0:5: '=' : dimension mismatch\nERROR: 0:5: 'assign' : cannot convert from 'const 3-component vector of float' to 'out highp 4-component vector of float'"
+    },
+    {
+      "id": "N56_swizzle_write_readonly",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'assign' : l-value required (can't modify an input \"n\")"
+    },
+    {
+      "id": "N57_float_index",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '[]' : integer expression required"
+    },
+    {
+      "id": "N58_bad_struct_constructor",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'constructor' : Structure constructor arguments do not match structure fields"
+    },
+    {
+      "id": "N59_return_from_void",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: 'return' : void function cannot return a value"
+    },
+    {
+      "id": "N60_vector_and_scalar",
+      "stage": "fragment",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "ERROR: 0:5: '&&' : wrong operand types - no operation '&&' exists that takes a left-hand operand of type 'const 2-component vector of bool' and a right operand of type 'const bool' (or there is no acceptable conversion)"
     }
   ],
   "layouts": {
@@ -418,61 +1346,98 @@
   "link_cases": [
     {
       "id": "centroid_both",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "centroid_vertex",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "centroid_fragment",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "flat_centroid",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "flat_smooth",
+      "expect_valid": false,
       "driver_valid": false,
       "match": true,
       "log": "Interpolation types of varying 'v' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
     },
     {
       "id": "smooth_flat",
+      "expect_valid": false,
       "driver_valid": false,
       "match": true,
       "log": "Interpolation types of varying 'v' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
     },
     {
       "id": "invariant_output",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "default_smooth",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
     },
     {
       "id": "standalone_invariant",
+      "expect_valid": true,
       "driver_valid": true,
       "match": true,
       "log": ""
+    },
+    {
+      "id": "unread_fragment_input",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "active_vector_width",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "Types of varying 'v' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
+    },
+    {
+      "id": "active_struct_fields",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "Types of varying 'v' member 'v.alpha' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
+    },
+    {
+      "id": "missing_active_varying",
+      "expect_valid": false,
+      "driver_valid": false,
+      "match": true,
+      "log": "FRAGMENT varying v does not match any VERTEX varying"
     }
   ],
   "browser_version": "126.0.2592.113",
-  "total_cases": 37,
-  "matched_cases": 37,
+  "total_cases": 153,
+  "matched_cases": 153,
   "ok": true
 }

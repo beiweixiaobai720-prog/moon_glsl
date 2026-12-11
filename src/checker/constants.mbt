@@ -48,11 +48,6 @@ fn Checker::fold(self : Checker, expr : @ast.Expr) -> ConstValue? {
       guard self.fold(lhs) is Some(a) else { return None }
       guard self.fold(rhs) is Some(b) else { return None }
       if (op == Div || op == Mod) && b.number() == 0 {
-        self.err(
-          "E312",
-          "division or remainder by zero in constant expression",
-          rhs.span(),
-        )
         return None
       }
       match op {

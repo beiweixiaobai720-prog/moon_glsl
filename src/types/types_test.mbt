@@ -72,3 +72,20 @@ test "std140 layout obeys vec3 16-byte alignment with trailing scalar packing" {
   assert_eq(layout.members[4].size, 48)
   assert_eq(layout.total_size, 176)
 }
+
+///|
+test "column-major square and rectangular matrices use one 16-byte column per stride" {
+  for
+    shape in [
+      (2, 2, 32),
+      (3, 3, 48),
+      (2, 3, 32),
+      (3, 2, 48),
+      (4, 2, 64),
+      (2, 4, 32),
+    ] {
+    let m = @types.std140_block_layout([("m", Mat(shape.0, shape.1))], Map([])).members[0]
+    assert_eq(m.matrix_stride, 16)
+    assert_eq(m.size, shape.2)
+  }
+}

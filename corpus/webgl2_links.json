@@ -52,5 +52,29 @@
     "vertex": "#version 300 es\nprecision highp float;\nout vec3 v;\ninvariant v;\ninvariant gl_Position;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
     "fragment": "#version 300 es\nprecision highp float;\nin vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
     "expect_valid": true
+  },
+  {
+    "id": "unread_fragment_input",
+    "vertex": "#version 300 es\nprecision highp float;\n\nvoid main(){gl_Position=vec4(0);}\n",
+    "fragment": "#version 300 es\nprecision highp float;\nin vec4 unusedInput;\nout vec4 c;\nvoid main(){c=vec4(1);}\n",
+    "expect_valid": true
+  },
+  {
+    "id": "active_vector_width",
+    "vertex": "#version 300 es\nprecision highp float;\nout vec3 v;\nvoid main(){v=vec3(0);gl_Position=vec4(0);}\n",
+    "fragment": "#version 300 es\nprecision highp float;\nin vec2 v;\nout vec4 c;\nvoid main(){c=vec4(v,0,1);}\n",
+    "expect_valid": false
+  },
+  {
+    "id": "active_struct_fields",
+    "vertex": "#version 300 es\nprecision highp float;\nstruct Surface{vec3 rgb;float alpha;};out Surface v;\nvoid main(){v=Surface(vec3(1),1.0);gl_Position=vec4(0);}\n",
+    "fragment": "#version 300 es\nprecision highp float;\nstruct Surface{vec3 rgb;vec2 alpha;};in Surface v;\nout vec4 c;\nvoid main(){c=vec4(v.rgb,v.alpha.x);}\n",
+    "expect_valid": false
+  },
+  {
+    "id": "missing_active_varying",
+    "vertex": "#version 300 es\nprecision highp float;\n\nvoid main(){gl_Position=vec4(0);}\n",
+    "fragment": "#version 300 es\nprecision highp float;\nin vec4 v;\nout vec4 c;\nvoid main(){c=v;}\n",
+    "expect_valid": false
   }
 ]

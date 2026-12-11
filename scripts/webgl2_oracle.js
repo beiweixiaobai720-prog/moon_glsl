@@ -58,13 +58,16 @@
   const linkCases = links.map(tc => {
     const vs = compile("vertex", tc.vertex);
     const fs = compile("fragment", tc.fragment);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS) || !gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+      throw new Error(tc.id + ": link fixture failed to compile: " + gl.getShaderInfoLog(vs) + gl.getShaderInfoLog(fs));
+    }
     const prog = link(vs, fs);
     const ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
     const log = gl.getProgramInfoLog(prog);
     gl.deleteProgram(prog);
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    return {id: tc.id, driver_valid: ok, match: ok === tc.expect_valid, log: (log || "").replaceAll("\0", "").trim()};
+    return {id: tc.id, expect_valid: tc.expect_valid, driver_valid: ok, match: ok === tc.expect_valid, log: (log || "").replaceAll("\0", "").trim()};
   });
   return {renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
           shading_language_version: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
