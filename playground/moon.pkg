@@ -1,0 +1,11 @@
+import {
+  "beiweixiaobai720-prog/moon_glsl",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
