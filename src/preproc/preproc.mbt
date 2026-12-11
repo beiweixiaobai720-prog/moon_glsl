@@ -656,6 +656,7 @@ fn tokenize_pp_expr(expr : String) -> Array[PpTok] {
 
 ///|
 priv struct PpExprParser {
+  mut depth : Int32
   toks : Array[PpTok]
   mut pos : Int32
   mut has_error : Bool
@@ -681,6 +682,16 @@ fn PpExprParser::bump(self : PpExprParser) -> PpTok {
 
 ///|
 fn PpExprParser::parse_ternary(self : PpExprParser) -> Int32 {
+  if self.depth >= 128 {
+    self.has_error = true
+    self.pos = self.toks.length()
+    return 0
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let cond = self.parse_or_or()
   if self.peek() == PpTok::Question {
     ignore(self.bump())
@@ -867,7 +878,7 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
           self.has_error = true
           left = 0
         } else {
-          left = left / right
+          left = (left.to_int64() / right.to_int64()).to_int()
         }
       }
       PpTok::Percent => {
@@ -877,7 +888,7 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
           self.has_error = true
           left = 0
         } else {
-          left = left % right
+          left = (left.to_int64() % right.to_int64()).to_int()
         }
       }
       _ => break
@@ -888,6 +899,16 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
 
 ///|
 fn PpExprParser::parse_unary(self : PpExprParser) -> Int32 {
+  if self.depth >= 128 {
+    self.has_error = true
+    self.pos = self.toks.length()
+    return 0
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   match self.peek() {
     PpTok::Plus => {
       ignore(self.bump())
@@ -944,7 +965,7 @@ fn eval_pp_expr(
   let with_def = resolve_defined_ops(raw_expr, macros)
   let expanded = expand_text(with_def, macros, line_no, version_no, 0)
   let toks = tokenize_pp_expr(expanded)
-  let parser = PpExprParser::{ toks, pos: 0, has_error: false, }
+  let parser = PpExprParser::{ depth: 0, toks, pos: 0, has_error: false, }
   let value = parser.parse_ternary()
   if parser.peek() != PpTok::Eof {
     parser.has_error = true

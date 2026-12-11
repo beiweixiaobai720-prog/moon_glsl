@@ -9,6 +9,7 @@ pub(all) struct ParseResult {
 ///|
 priv struct Parser {
   tokens : Array[@lexer.Token]
+  mut depth : Int32
   mut pos : Int32
   diags : Array[@span.Diagnostic]
   known_structs : Map[String, Bool]
@@ -16,7 +17,7 @@ priv struct Parser {
 
 ///|
 fn Parser::new(tokens : Array[@lexer.Token]) -> Parser {
-  Parser::{ tokens, pos: 0, diags: [], known_structs: Map([]), }
+  Parser::{ tokens, depth: 0, pos: 0, diags: [], known_structs: Map([]), }
 }
 
 ///|
@@ -358,6 +359,7 @@ fn Parser::parse_field_list(self : Parser) -> Array[@ast.FieldDecl] {
     let qual = self.parse_type_qualifier()
     match self.parse_type_spec() {
       None => {
+        ignore(self.bump())
         self.synchronize_stmt()
         continue
       }
@@ -785,6 +787,17 @@ fn Parser::parse_local_var_decl(
 
 ///|
 fn Parser::parse_stmt(self : Parser) -> @ast.Stmt {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return Empty(span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let start_span = self.peek().span
   match self.peek_kind() {
     @lexer.TokenKind::LBrace => {
@@ -889,6 +902,7 @@ fn Parser::parse_stmt(self : Parser) -> @ast.Stmt {
               "expected 'case' or 'default' in switch",
               self.peek().span,
             )
+            ignore(self.bump())
             self.synchronize_stmt()
             continue
           }
@@ -1012,6 +1026,17 @@ fn assign_op_of(kind : @lexer.TokenKind) -> @ast.AssignOp? {
 
 ///|
 fn Parser::parse_assignment_expr(self : Parser) -> @ast.Expr {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return IntLit(0, span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let lhs = self.parse_ternary_expr()
   match assign_op_of(self.peek_kind()) {
     Some(op) => {
@@ -1082,6 +1107,17 @@ fn Parser::parse_binary_expr(self : Parser, min_prec : Int32) -> @ast.Expr {
 
 ///|
 fn Parser::parse_unary_expr(self : Parser) -> @ast.Expr {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return IntLit(0, span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let start = self.peek().span
   let op : @ast.UnaryOp? = match self.peek_kind() {
     @lexer.TokenKind::Plus => Some(@ast.UnaryOp::Plus)
