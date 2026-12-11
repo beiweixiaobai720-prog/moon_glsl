@@ -17,6 +17,10 @@ def generate():
         stage = {"vertex": "Vertex", "fragment": "Fragment"}[c["stage"]]
         lines.extend(["    (", f'      "{c["id"]}",', f"      @moon_glsl.ShaderStage::{stage},",
                       f'      {json.dumps(c["expect_valid"])},', f'      {json.dumps(c["source"])},', "    ),"])
+    lines.extend(["  ]", "}", "", "///|", "fn corpus_links() -> Array[(String, String, String, Bool)] {", "  ["])
+    links = json.loads((ROOT / "corpus/webgl2_links.json").read_text(encoding="utf-8"))
+    for link in links:
+        lines.extend(["    (", f'      {json.dumps(link["id"])}, {json.dumps(link["vertex"])},', *[f"      {json.dumps(link[k])}," for k in ("fragment", "expect_valid")], "    ),"])
     return "\n".join([*lines, "  ]", "}", ""])
 
 

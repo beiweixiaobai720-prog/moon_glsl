@@ -62,3 +62,18 @@ test "WebGL2 reflection layout oracle" {
     }
   }
 }
+
+///|
+test "ANGLE varying link pairs" {
+  for tc in corpus_links() {
+    let r = @moon_glsl.link_program(tc.1, tc.2)
+    assert_true(r.vertex.is_ok() && r.fragment.is_ok(), msg=tc.0)
+    assert_eq(r.is_ok(), tc.3, msg=tc.0)
+    if tc.0 == "standalone_invariant" {
+      assert_true(r.vertex.reflection.outputs[0].invariant)
+    }
+    if tc.0 == "centroid_fragment" {
+      assert_true(r.fragment.reflection.inputs[0].centroid)
+    }
+  }
+}

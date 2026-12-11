@@ -415,7 +415,62 @@
       "match": true
     }
   },
-  "link_cases": [],
+  "link_cases": [
+    {
+      "id": "centroid_both",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "centroid_vertex",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "centroid_fragment",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "flat_centroid",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "flat_smooth",
+      "driver_valid": false,
+      "match": true,
+      "log": "Interpolation types of varying 'v' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
+    },
+    {
+      "id": "smooth_flat",
+      "driver_valid": false,
+      "match": true,
+      "log": "Interpolation types of varying 'v' differ between VERTEX and FRAGMENT shaders.\nFRAGMENT varying v does not match any VERTEX varying"
+    },
+    {
+      "id": "invariant_output",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "default_smooth",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    },
+    {
+      "id": "standalone_invariant",
+      "driver_valid": true,
+      "match": true,
+      "log": ""
+    }
+  ],
   "browser_version": "126.0.2592.113",
   "total_cases": 37,
   "matched_cases": 37,

@@ -367,6 +367,7 @@ pub(all) enum Stmt {
 /// Top-level GLSL ES 3.00 declaration.
 #derive(Eq, Debug)
 pub(all) enum Decl {
+  Invariant(String, @span.Span)
   Precision(PrecisionQual, String, @span.Span)
   LayoutDefault(TypeQualifier, @span.Span)
   StructDecl(String, Array[FieldDecl], @span.Span)

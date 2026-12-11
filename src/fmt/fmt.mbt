@@ -459,6 +459,10 @@ fn Printer::write_params(
 ///|
 fn Printer::write_decl(self : Printer, decl : @ast.Decl) -> Unit {
   match decl {
+    @ast.Decl::Invariant(name, _) => {
+      self.buf.write_string("invariant \{name};")
+      self.nl()
+    }
     @ast.Decl::Precision(pq, ty_name, _) => {
       self.buf.write_string("precision \{pq} \{ty_name};")
       self.nl()

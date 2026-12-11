@@ -27,8 +27,11 @@ pub(all) struct FunctionInfo {
 
 #derive(Eq, @debug.Debug)
 pub(all) struct InterfaceVar {
+  used : Bool
   name : String
   ty : @types.GlslType
+  centroid : Bool
+  invariant : Bool
   location : Int32?
   interp : @ast.InterpQual?
   span : @span.Span
@@ -49,6 +52,7 @@ pub(all) struct LinkedVarying {
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Reflection {
+  structs : Map[String, Array[(String, @types.GlslType)]]
   inputs : Array[InterfaceVar]
   outputs : Array[InterfaceVar]
   uniforms : Array[UniformInfo]

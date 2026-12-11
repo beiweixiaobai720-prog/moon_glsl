@@ -2,8 +2,11 @@
 /// Reflected shader stage input or output variable (`in` / `out`).
 #derive(Eq, Debug)
 pub(all) struct InterfaceVar {
+  used : Bool
   name : String
   ty : @types.GlslType
+  centroid : Bool
+  invariant : Bool
   location : Int32?
   interp : @ast.InterpQual?
   span : @span.Span
@@ -48,6 +51,7 @@ pub(all) struct FunctionInfo {
 /// Complete static reflection summary for a GLSL ES 3.00 shader.
 #derive(Eq, Debug)
 pub(all) struct Reflection {
+  structs : Map[String, Array[(String, @types.GlslType)]]
   inputs : Array[InterfaceVar]
   outputs : Array[InterfaceVar]
   uniforms : Array[UniformInfo]
@@ -206,11 +210,17 @@ fn collect_stmt_calls(stmt : @ast.Stmt, out : Array[String]) -> Unit {
 pub fn reflect(
   unit : @ast.TranslationUnit,
   array_lengths? : Map[Int32, Int32],
-  used_globals~ : Map[String, Bool] = Map([]),
+  used_globals? : Map[String, Bool],
 ) -> Reflection {
-  let lengths = match array_lengths {
-    Some(m) => m
-    None => @checker.check(unit, Vertex).array_lengths
+  let (lengths, used_globals) = match (array_lengths, used_globals) {
+    (Some(l), Some(u)) => (l, u)
+    _ => {
+      let c = @checker.check(unit, Vertex)
+      (
+        array_lengths.unwrap_or(c.array_lengths),
+        used_globals.unwrap_or(c.used_globals),
+      )
+    }
   }
   let inputs : Array[InterfaceVar] = []
   let outputs : Array[InterfaceVar] = []
@@ -221,9 +231,11 @@ pub fn reflect(
   let raw_funcs : Array[
     (String, @types.GlslType, Array[@types.GlslType], Array[String]),
   ] = []
+  let invariants : Map[String, Bool] = Map([])
   // Collect structs and user function names first
   for decl in unit.decls {
     match decl {
+      @ast.Decl::Invariant(name, _) => invariants.set(name, true)
       @ast.Decl::StructDecl(sname, fields, _) => {
         let flist : Array[(String, @types.GlslType)] = []
         for f in fields {
@@ -244,6 +256,9 @@ pub fn reflect(
               inputs.push(InterfaceVar::{
                 name: v.name,
                 ty: resolve_ref_type(lengths, vd.ty, v.array_size),
+                used: used_globals.contains(v.name),
+                centroid: vd.qual.storage is Some(CentroidIn | CentroidOut),
+                invariant: vd.qual.invariant || invariants.contains(v.name),
                 location: vd.qual.layout_int("location"),
                 interp: vd.qual.interp,
                 span: v.span,
@@ -254,6 +269,9 @@ pub fn reflect(
               outputs.push(InterfaceVar::{
                 name: v.name,
                 ty: resolve_ref_type(lengths, vd.ty, v.array_size),
+                used: used_globals.contains(v.name),
+                centroid: vd.qual.storage is Some(CentroidIn | CentroidOut),
+                invariant: vd.qual.invariant || invariants.contains(v.name),
                 location: vd.qual.layout_int("location"),
                 interp: vd.qual.interp,
                 span: v.span,
@@ -316,6 +334,26 @@ pub fn reflect(
       _ => ()
     }
   }
+  for decl in unit.decls {
+    if decl is @ast.Decl::Invariant(name, span) {
+      let builtin = match @types.lookup_stage_builtin(name, false) {
+        Some(v) => Some(v)
+        None => @types.lookup_stage_builtin(name, true)
+      }
+      if builtin is Some(v) && v.writable && !outputs.any(o => o.name == name) {
+        outputs.push({
+          name,
+          ty: v.ty,
+          used: true,
+          centroid: false,
+          invariant: true,
+          location: None,
+          interp: None,
+          span,
+        })
+      }
+    }
+  }
   // BFS reachability from `main`
   let call_map : Map[String, Array[String]] = Map([])
   for rf in raw_funcs {
@@ -351,7 +389,7 @@ pub fn reflect(
       reachable_from_main: reachable.contains(rf.0),
     })
   }
-  Reflection::{ inputs, outputs, uniforms, uniform_blocks, functions, }
+  Reflection::{ structs, inputs, outputs, uniforms, uniform_blocks, functions, }
 }
 
 ///|
@@ -362,6 +400,30 @@ fn is_integer_varying_type(ty : @types.GlslType) -> Bool {
     | @types.GlslType::Vec(@types.ScalarKind::Int, _)
     | @types.GlslType::Vec(@types.ScalarKind::Uint, _) => true
     _ => false
+  }
+}
+
+///|
+fn matching_fields(
+  ty : @types.GlslType,
+  vertex : Reflection,
+  fragment : Reflection,
+  visited : Map[String, Bool],
+) -> Bool {
+  match ty {
+    Array(elem, _) => matching_fields(elem, vertex, fragment, visited)
+    Struct(name) => {
+      if visited.contains(name) {
+        return true
+      }
+      visited.set(name, true)
+      match (vertex.structs.get(name), fragment.structs.get(name)) {
+        (Some(a), Some(b)) =>
+          a == b && a.all(f => matching_fields(f.1, vertex, fragment, visited))
+        _ => false
+      }
+    }
+    _ => true
   }
 }
 
@@ -386,6 +448,9 @@ pub fn link_stages(vertex : Reflection, fragment : Reflection) -> LinkResult {
         ),
       )
     }
+    if !fi.used {
+      continue
+    }
     match v_outs.get(fi.name) {
       None =>
         diags.push(
@@ -397,7 +462,7 @@ pub fn link_stages(vertex : Reflection, fragment : Reflection) -> LinkResult {
         )
       Some(vo) => {
         v_consumed.set(vo.name, true)
-        if vo.ty != fi.ty {
+        if vo.ty != fi.ty || !matching_fields(vo.ty, vertex, fragment, Map([])) {
           diags.push(
             @span.Diagnostic::error(
               "E402",
@@ -406,6 +471,8 @@ pub fn link_stages(vertex : Reflection, fragment : Reflection) -> LinkResult {
             ),
           )
         } else {
+          // In ESSL 3.00 ANGLE matches flat/smooth. Centroid is independent
+          // across stages, and invariant is an output-only guarantee.
           let v_flat = vo.interp == Some(@ast.InterpQual::Flat)
           let f_flat = fi.interp == Some(@ast.InterpQual::Flat)
           if v_flat != f_flat {
@@ -437,7 +504,7 @@ pub fn link_stages(vertex : Reflection, fragment : Reflection) -> LinkResult {
         ),
       )
     }
-    if !v_consumed.contains(vo.name) {
+    if !vo.name.has_prefix("gl_") && !v_consumed.contains(vo.name) {
       diags.push(
         @span.Diagnostic::warning(
           "W401",
@@ -498,7 +565,7 @@ pub fn Reflection::to_json(self : Reflection) -> String {
       None => "null"
     }
     out.write_string(
-      "{\"name\":\"\{json_escape(v.name)}\",\"type\":\"\{v.ty}\",\"location\":\{loc}}",
+      "{\"name\":\"\{json_escape(v.name)}\",\"type\":\"\{v.ty}\",\"location\":\{loc},\"centroid\":\{v.centroid},\"invariant\":\{v.invariant}}",
     )
   }
   out.write_string("],\"outputs\":[")
@@ -512,7 +579,7 @@ pub fn Reflection::to_json(self : Reflection) -> String {
       None => "null"
     }
     out.write_string(
-      "{\"name\":\"\{json_escape(v.name)}\",\"type\":\"\{v.ty}\",\"location\":\{loc}}",
+      "{\"name\":\"\{json_escape(v.name)}\",\"type\":\"\{v.ty}\",\"location\":\{loc},\"centroid\":\{v.centroid},\"invariant\":\{v.invariant}}",
     )
   }
   out.write_string("],\"uniforms\":[")

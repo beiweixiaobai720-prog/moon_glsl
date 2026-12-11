@@ -57,7 +57,7 @@ def main():
                     raise
         page = browser.new_page()
         result = page.evaluate((ROOT / "scripts/webgl2_oracle.js").read_text(encoding="utf-8"),
-            dict(cases=cases, blocks={k: sources[v] for k, v in BLOCKS.items()}, links=[]))
+            dict(cases=cases, blocks={k: sources[v] for k, v in BLOCKS.items()}, links=json.loads((ROOT / "corpus/webgl2_links.json").read_text(encoding="utf-8"))))
         result["browser_version"] = browser.version
         browser.close()
     matched = sum(c["match"] for c in result["cases"])

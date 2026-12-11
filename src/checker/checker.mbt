@@ -38,6 +38,8 @@ priv struct Checker {
   stage : Stage
   diags : Array[@span.Diagnostic]
   structs : Map[String, Array[(String, @types.GlslType)]]
+  outputs : Map[String, Bool]
+  sampler_precision : Map[String, Bool]
   blocks : Map[String, Array[(String, @types.GlslType)]]
   funcs : Map[String, Array[FuncSig]]
   scopes : Array[Map[String, VarSymbol]]
@@ -55,6 +57,8 @@ fn Checker::new(stage : Stage) -> Checker {
     stage,
     diags: [],
     structs: Map([]),
+    outputs: Map([]),
+    sampler_precision: Map([]),
     blocks: Map([]),
     funcs: Map([]),
     scopes: [Map([])],
@@ -175,12 +179,33 @@ fn Checker::resolve_type(
 }
 
 ///|
+fn Checker::contains_integer(self : Checker, ty : @types.GlslType) -> Bool {
+  match ty {
+    Scalar(Int | Uint) | Vec(Int | Uint, _) => true
+    Array(elem, _) => self.contains_integer(elem)
+    Struct(s) =>
+      match self.structs.get(s) {
+        Some(fields) => fields.any(f => self.contains_integer(f.1))
+        None => false
+      }
+    _ => false
+  }
+}
+
+///|
 fn Checker::check_float_precision(
   self : Checker,
   ty : @types.GlslType,
   qual : @ast.TypeQualifier,
   span : @span.Span,
 ) -> Unit {
+  if ty is @types.GlslType::Sampler(kind) &&
+    kind != Sampler2D &&
+    kind != SamplerCube &&
+    qual.precision is None &&
+    !self.sampler_precision.contains("\{ty}") {
+    self.err("E302", "sampler requires an explicit or default precision", span)
+  }
   if self.is_fragment() &&
     !self.has_default_float_prec &&
     qual.precision is None &&
@@ -813,8 +838,35 @@ fn Checker::check_var_decl_data(
     _ => true
   }
   let is_uniform = vd.qual.storage == Some(@ast.StorageQual::Uniform)
+  let output = vd.qual.storage is Some(Out | CentroidOut)
+  let varying = is_global &&
+    (if self.is_fragment() {
+      vd.qual.storage is Some(In | CentroidIn)
+    } else {
+      output
+    })
+  if vd.qual.invariant && !(is_global && output) {
+    self.err("E313", "invariant requires a stage output", vd.span)
+  }
+  if !varying &&
+    (
+      vd.qual.interp is Some(_) ||
+      vd.qual.storage is Some(CentroidIn | CentroidOut)
+    ) {
+    self.err(
+      "E313",
+      "interpolation requires a vertex output or fragment input",
+      vd.span,
+    )
+  }
   for decl in vd.vars {
     let ty = self.resolve_type(vd.ty, decl.array_size)
+    if is_global && output {
+      self.outputs.set(decl.name, true)
+    }
+    if varying && self.contains_integer(ty) && vd.qual.interp != Some(Flat) {
+      self.err("E403", "integer varying requires flat interpolation", decl.span)
+    }
     self.check_float_precision(ty, vd.qual, decl.span)
     if vd.qual.storage == Some(@ast.StorageQual::Const) && decl.init is None {
       self.err(
@@ -1042,9 +1094,17 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
   // Pass 1: register precision defaults, structs, interface blocks, globals, and function signatures
   for decl in unit.decls {
     match decl {
+      @ast.Decl::Invariant(name, span) => {
+        let builtin = @types.lookup_stage_builtin(name, c.is_fragment())
+        if !c.outputs.contains(name) && !(builtin is Some(b) && b.writable) {
+          c.err("E313", "invariant requires a previously declared output", span)
+        }
+      }
       @ast.Decl::Precision(_, ty_name, _) =>
         if ty_name == "float" {
           c.has_default_float_prec = true
+        } else {
+          c.sampler_precision.set(ty_name, true)
         }
       @ast.Decl::LayoutDefault(_, _) => ()
       @ast.Decl::StructDecl(sname, fields, span) => {
@@ -1063,20 +1123,35 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
           } else {
             seen.set(f.name, true)
           }
+          if f.qual.invariant ||
+            f.qual.interp is Some(_) ||
+            f.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid member qualifier", f.span)
+          }
           let fty = c.resolve_type(f.ty, f.array_size)
           c.check_float_precision(fty, f.qual, f.span)
           resolved.push((f.name, fty))
         }
-        c.structs.set(sname, resolved)
+        if !c.structs.contains(sname) {
+          c.structs.set(sname, resolved)
+        }
       }
       @ast.Decl::InterfaceBlock(qual, bname, fields, inst, arr_expr, span) => {
         let resolved : Array[(String, @types.GlslType)] = []
         for f in fields {
+          if f.qual.invariant ||
+            f.qual.interp is Some(_) ||
+            f.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid member qualifier", f.span)
+          }
           let fty = c.resolve_type(f.ty, f.array_size)
           c.check_float_precision(fty, f.qual, f.span)
           resolved.push((f.name, fty))
         }
         c.blocks.set(bname, resolved)
+        if qual.invariant {
+          c.err("E313", "invariant cannot qualify a uniform block", span)
+        }
         let is_uniform = qual.storage == Some(@ast.StorageQual::Uniform)
         match inst {
           Some(iname) => {
@@ -1144,6 +1219,11 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
         c.current_ret = c.resolve_type(ret_spec, None)
         c.push_scope()
         for p in params {
+          if p.qual.invariant ||
+            p.qual.interp is Some(_) ||
+            p.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid parameter qualifier", p.span)
+          }
           let pty = c.resolve_type(p.ty, p.array_size)
           c.check_float_precision(pty, p.qual, p.span)
           if p.name != "" {

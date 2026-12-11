@@ -226,3 +226,54 @@ fn corpus_cases() -> Array[(String, @moon_glsl.ShaderStage, Bool, String)] {
     ),
   ]
 }
+
+///|
+fn corpus_links() -> Array[(String, String, String, Bool)] {
+  [
+    (
+      "centroid_both", "#version 300 es\nprecision highp float;\nsmooth centroid out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\ncentroid in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "centroid_vertex", "#version 300 es\nprecision highp float;\ncentroid out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nin vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "centroid_fragment", "#version 300 es\nprecision highp float;\nout vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\ncentroid in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "flat_centroid", "#version 300 es\nprecision highp float;\nflat centroid out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nflat in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "flat_smooth", "#version 300 es\nprecision highp float;\nflat out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nsmooth in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      false,
+    ),
+    (
+      "smooth_flat", "#version 300 es\nprecision highp float;\nsmooth out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nflat in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      false,
+    ),
+    (
+      "invariant_output", "#version 300 es\nprecision highp float;\ninvariant out vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nin vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "default_smooth", "#version 300 es\nprecision highp float;\nout vec3 v;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nsmooth in vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+    (
+      "standalone_invariant", "#version 300 es\nprecision highp float;\nout vec3 v;\ninvariant v;\ninvariant gl_Position;\nvoid main(){v=vec3(0.5);gl_Position=vec4(v,1.0);}\n",
+      "#version 300 es\nprecision highp float;\nin vec3 v;\nout vec4 c;\nvoid main(){c=vec4(v,1.0);}\n",
+      true,
+    ),
+  ]
+}
