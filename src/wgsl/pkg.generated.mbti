@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "beiweixiaobai720-prog/moon_glsl/src/wgsl"
+
+import {
+  "beiweixiaobai720-prog/moon_glsl/src/ast",
+  "beiweixiaobai720-prog/moon_glsl/src/checker",
+  "beiweixiaobai720-prog/moon_glsl/src/span",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn transpile(@ast.TranslationUnit, @checker.Stage, Map[Int32, Int32]) -> WgslOutput
+
+pub fn transpile_checked(@ast.TranslationUnit, @checker.Stage, @checker.CheckResult) -> WgslOutput
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub(all) struct WgslBinding {
+  group : Int32
+  binding : Int32
+  name : String
+  kind : String
+  wgsl_type : String
+}
+
+pub(all) struct WgslOutput {
+  code : String
+  entry_point : String
+  bindings : Array[WgslBinding]
+  diagnostics : Array[@span.Diagnostic]
+}
+pub fn WgslOutput::bindings_to_json(Self) -> String
+
+// Type aliases
+
+// Traits
