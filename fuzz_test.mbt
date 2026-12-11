@@ -92,6 +92,7 @@ test "640 deterministic distinct frontend mutations" {
       } else {
         Fragment
       }
+      ignore(@moon_glsl.to_wgsl(src, stage))
       let r = @moon_glsl.analyze(src, stage)
       ignore(@moon_glsl.format_shader(src))
       ignore(@moon_glsl.minify_shader(src))

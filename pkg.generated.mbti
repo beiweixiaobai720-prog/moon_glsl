@@ -7,6 +7,7 @@ import {
   "beiweixiaobai720-prog/moon_glsl/src/preproc",
   "beiweixiaobai720-prog/moon_glsl/src/reflect",
   "beiweixiaobai720-prog/moon_glsl/src/span",
+  "beiweixiaobai720-prog/moon_glsl/src/wgsl",
   "moonbitlang/core/debug",
 }
 
@@ -18,6 +19,8 @@ pub fn format_shader(String, defines? : Map[String, String]) -> Result[String, A
 pub fn link_program(String, String, defines? : Map[String, String]) -> ProgramReport
 
 pub fn minify_shader(String, defines? : Map[String, String]) -> Result[@fmt.MinifyResult, Array[@span.Diagnostic]]
+
+pub fn to_wgsl(String, ShaderStage, defines? : Map[String, String]) -> Result[@wgsl.WgslOutput, Array[@span.Diagnostic]]
 
 pub fn version() -> String
 

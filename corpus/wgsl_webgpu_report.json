@@ -1,0 +1,623 @@
+{
+  "browser": "msedge",
+  "browser_version": "126.0.2592.113",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "lovelace",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false
+  },
+  "total": 93,
+  "passed": 93,
+  "cases": [
+    {
+      "id": "P01_minimal_vertex",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "f40151004b64c2c2512ff77acaf1dbcc84377fcd685ff988808619e7b844708e"
+    },
+    {
+      "id": "P02_minimal_fragment",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "4d2a94d5487be29572e93245dd33a6deaaec233559494c0291f587e3fa21f644"
+    },
+    {
+      "id": "P03_std140_ubo_packing",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ab64307f2b082ce4b9f7ae335a14305ddb93198a870e2ad0e0bfaad56438e6e9"
+    },
+    {
+      "id": "P04_non_square_matrices",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "8d3c99a33697a9bbfeb22510a998db68b11ab4de07a406dc085f16d89cdbdeb9"
+    },
+    {
+      "id": "P05_derivatives_and_discard",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "bf456ff85a2ec1e94ddcff9ede73c35055ceede0e85035241510dd0f56e6e89c"
+    },
+    {
+      "id": "P06_texture_fetch_and_size",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "32e4f2bd48593e95ad8d028199c8c5755e703dd592485114fce6e712fa1d495e"
+    },
+    {
+      "id": "P07_shadow_and_cubemap",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "0db4c21a67076c876025f1794e3ae86da36919fc1cee16883792d5d596b0da2e"
+    },
+    {
+      "id": "P08_flat_integer_varying",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "19da7a992d441833f2d35b6681a77597a4fa505ce9df9609344129207bf1b1f2"
+    },
+    {
+      "id": "P09_structs_and_overloads",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "29d0e7d41becf2289b5a877b6cb13c90d2f55c83023493d9fb6e8093f0ac574d"
+    },
+    {
+      "id": "P10_control_flow_switch_loops",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "02e5007317f8930ddefc79d4f9e0e6ce42939723c9e59554d92e836d8c927b77"
+    },
+    {
+      "id": "P11_preproc_macros_and_conditionals",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "3cb061d5531bb0215d31b284cafc6974d80cdbe2c76710afd068f807dea1cb3c"
+    },
+    {
+      "id": "P12_pack_unpack_and_bitcasts",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "fa4d6fc6312072f459b16d83978af1b6cbd81b486733ba14a261a659a6907344"
+    },
+    {
+      "id": "P13_vertex_instancing_builtins",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "94d64aa6180c1c56488c72c14235f92235e31fcda20ad4f7f30fb8d20a355dad"
+    },
+    {
+      "id": "P14_fragment_builtins_depth",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2086edd5c53e73845010379d26ef08ec32a302dbec9b40ceeba0556e7fc274b3"
+    },
+    {
+      "id": "P15_vector_relational_builtins",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "df531a0cfa1ab3ac92513aed0e299825f192686da8add6f74623a5c6e50cfbe6"
+    },
+    {
+      "id": "P16_matrix_ops_and_indexing",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "97488379f6e1d4dd0b97dc50731a1530e52f559bfdda177705be8a3d66578c5d"
+    },
+    {
+      "id": "P17_array_constructor_and_length",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "3add90a018a74cd65f44ba39b00e5e4e1eee3cfda7667454daee2fc03c4fe761"
+    },
+    {
+      "id": "P18_song_twilight_aces_fragment",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2c523d3500615f4672dc95ed77eb06fd9d76badc2b4b0b8bc6ccec3e9f80c5e8"
+    },
+    {
+      "id": "P19_complex_pbr_ubo",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "770ec6ae8b81183002d89b207de0e03daa21e6624780d4ea7e15b1381c9d9b0a"
+    },
+    {
+      "id": "P20_cook_torrance_ibl",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "42bc57e77a77d19d92a9e06a6523281457304535c7c5beeea92446c9ccd99721"
+    },
+    {
+      "id": "P21_pcf_shadow",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "d22900a5e7185e5f8828126da2d2ea97e3179a968bc3b8164f67327e08718d36"
+    },
+    {
+      "id": "P22_weighted_skinning",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "c65c9a4c244ff37ea20d42fc44409bc539ecd4c2c1335615d252c2ba9720d54c"
+    },
+    {
+      "id": "P23_deferred_mrt",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "37a0da792b34ce34694d269851f967aa21f010edded5ce0c7eb56e5fb49b5460"
+    },
+    {
+      "id": "P24_ssao_hemisphere",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "f8068598839180ab020c6d0384ad59f249f5cbe651a90ad407d5b0774cd6963c"
+    },
+    {
+      "id": "P25_bloom_soft_knee",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "0d16de55505b67a3a2be1e84fc8d6eaa55205c7366428051f63d21194ecb9f6e"
+    },
+    {
+      "id": "P26_aces_filmic",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "5f92453e53e1b4fd4a7cbb7804ca16565f3db0eb66cba88eb7bf9f76ad81a12b"
+    },
+    {
+      "id": "P27_fxaa_directional",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "5ebddf9e1de2e15d736d03ceb150d37410bd150890d70929c1d7e019401a7a77"
+    },
+    {
+      "id": "P28_instanced_foliage",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "5e2448e31ba9efa378b639da5700bc7ee03e24341de520be47dc2660c77450ca"
+    },
+    {
+      "id": "P29_sdf_raymarch",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "67a2ed6fda9756bf3f5232271a30312afb9b5528cbd86bdf81f83e456aaf7bda"
+    },
+    {
+      "id": "P30_terrain_value_noise",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "0762d4cec6b94b01a99de9fcaa4aee851f3eed15ab0e440ee4fa7bc698957769"
+    },
+    {
+      "id": "P31_water_fresnel",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "fad0e77d3be22fe76f265430b33a562a34475e78bb6be39ad76bffdf9c57042d"
+    },
+    {
+      "id": "P32_particle_billboard",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "6e0b83e4c742881f97667989b90bbb6b2e56cd47229d5330c02671058aa02883"
+    },
+    {
+      "id": "P33_packed_velocity",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "a8daa9732604b2ac56127bce7e7566a2ae8bf9fe97e6d8b67f3cc5be48d28293"
+    },
+    {
+      "id": "P34_decode_motion",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "aea65283ef6353015f8d65068b3e25e0af70a13085fbe437ef59117e1b3f0f82"
+    },
+    {
+      "id": "P35_hashed_instance_phase",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "b023448810fdb82da8b1a4d8b53072492b0b3680ea657f036de9a5bcbaf451fe"
+    },
+    {
+      "id": "P36_gaussian_separable",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "587f78bb791a8b28f24445a7ba0acda8422f1a692c084d7c3e227eb6d5be6b82"
+    },
+    {
+      "id": "P37_depth_linearization",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "58e17a9e3868c25d1d98ec76233002e9c91efab82f18d9098c297781631abe5a"
+    },
+    {
+      "id": "P38_sobel_edges",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "4c4bdfbe58e777544d4202faa4ae8ae2a295df3a3c8c0db8733f871886710597"
+    },
+    {
+      "id": "P39_taa_history_clamp",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "a23e45c6f2150b205e1f5eaf77fd7dc18a2789a71ab5cc044df44f324064fb31"
+    },
+    {
+      "id": "P40_bilateral_depth_blur",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "3758bda046977bf1aaae039f9eaabc75dcad45c1933411085f1c05ca8db7a810"
+    },
+    {
+      "id": "P41_chromatic_aberration",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "896e31e09633687ca072c2765b45c5db77f0c8d7c04b615bbabfd052305768eb"
+    },
+    {
+      "id": "P42_lens_barrel",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "4eb05f8a29a215f49ad8c881e985218441268ab136cfc586f5ea272fb6e105fc"
+    },
+    {
+      "id": "P43_lut_color_grade",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "79ec5085bd01c73a774bad7db732d7c6ebcd69d37cd5f07ed47fa9f3c82aa032"
+    },
+    {
+      "id": "P44_normal_from_height",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "e8eb54ff2bf8e3e45f49d5ef11c1594db00384351df4cbb34308699d425f80a9"
+    },
+    {
+      "id": "P45_rgbe_decode",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2900d321049127adf494cbaf2ae05517ce6e1a687007d1ecde92930e5077170a"
+    },
+    {
+      "id": "P46_msdf_text",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ecd107fb0acabf2f192fd871eab039932b0e297b461777b1dc3ff1788c5c8351"
+    },
+    {
+      "id": "P47_alpha_mask",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1c3c542ab41a7ad12b95c8d722d1ff75b0fd3d7d7211d41ca1ccb7101d34b1da"
+    },
+    {
+      "id": "P48_premultiplied_over",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "7923775c25abcd3c81eafd0e106b974d2c7318bee0db23403b0572d4d9cc6100"
+    },
+    {
+      "id": "P49_log_luminance",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2122e09c19ce9fb8e4b5b1b12fd94ab486b1d30f46d7b01ae9612c4a8e8ba975"
+    },
+    {
+      "id": "P50_dof_coc",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "012093779c7064050f7ca31b5e16db3e28d427905644f2c25a95f401dac59b89"
+    },
+    {
+      "id": "P51_motion_blur",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "b1b2123a6cc7715b284cc6ab67e101bd71da6a6928387e8f17895d1fc49fab5f"
+    },
+    {
+      "id": "P52_radial_shafts",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "3acce58c0bc05e0e3b14c849d48fa886987423b4edb137302c819c54ad8638c3"
+    },
+    {
+      "id": "P53_octahedral_normal",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "0103b17c6ba1c43b4e6cc9be6665c414c3b11a3707b757a4e88d0959c73c26c1"
+    },
+    {
+      "id": "P54_triplanar_mapping",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "778b06827e1377a087559c1ade74cb0e4448bea176a8968b4bf495824458ff24"
+    },
+    {
+      "id": "P55_latlong_environment",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "fee6fd0838d1df3366b6e08d47ef0615940d6ad5be3d418f8ec58a9ccef3fa06"
+    },
+    {
+      "id": "P56_tangent_normal_map",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ea2e1be13bcc4a6121d2fa7e16f00396f94950a93e98fa07eaf20ee6273cfd45"
+    },
+    {
+      "id": "P57_analytic_wireframe",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "693b71535db368152d39d2d4a5b26c6a2927854d138ea92843c2a9a339e48cea"
+    },
+    {
+      "id": "P58_fog_extinction",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2ee935a3cc49f378fb0e37d0be4e79f80489d2534c715063e52e4a8d0a871c09"
+    },
+    {
+      "id": "P59_variance_shadow",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "728e05c60acc841345b7bd04a41d6ad324ef78505d02e02dff76dab64d7c5be1"
+    },
+    {
+      "id": "P60_point_sprite_falloff",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "4567ad0223eb0434bdb82faf64ccfdcef6b5a0bb853d868f1fbcd47976fb1c40"
+    },
+    {
+      "id": "P61_double_sided_foliage",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "04bea80dee68ae1c8aad794d4ac3ef50c3ceb304d120156ad5ce5191254a7ee1"
+    },
+    {
+      "id": "P62_soft_particles",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1cd7f91a7161ab363a3b609cba9a582c728e943d99e7d7f1a417a37f6b360957"
+    },
+    {
+      "id": "P63_rounded_panel",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "abd5712a1b3fbabc56d9994288f579cb9fe5a582e904f2b52380572026d80b7f"
+    },
+    {
+      "id": "P64_parallax_occlusion",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "359dde43d80f13ffc8bbb914a6ee67e5bf03e25efa1ca359a9fa34145456f9c0"
+    },
+    {
+      "id": "P65_weighted_oit_resolve",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1543e95cda8c34a6e1b1707deb7defbd31a4f408277b769750acacfdcbb9e619"
+    },
+    {
+      "id": "P66_checker_antialias",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "750166a20e26a8da5896d87a053fc80823c86577834cf463cf941d0f8de8a850"
+    },
+    {
+      "id": "P67_fullscreen_triangle",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "395957677117d2e8601e27319294d878224b0954383027ff7d13972b15d146c2"
+    },
+    {
+      "id": "P68_skybox_far_plane",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "7de8aeb8275451a5ad312a7e75916cd85a7757b271db8aef838aa13281a03f01"
+    },
+    {
+      "id": "P69_velocity_reprojection",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "dd2a3d0cd5c60f27b1fcfc3dac2b12c2a9d25bc58722101424389b7afe4de037"
+    },
+    {
+      "id": "P70_inverse_transpose",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "abf35e2c6f73f8231e3ce15255604e091ffda8b501a3bf2f1862d0fe8658a3fb"
+    },
+    {
+      "id": "P71_morph_targets",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "c49ce549e1d612dc1ec0aa8d6936f4c9de39d4ee44090aa7d9bb41e975e62909"
+    },
+    {
+      "id": "P72_terrain_heightfield",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ef03125144f8ae1d90c20148ae38bd1336d80c573e7d83097c230bbaa8ff6e64"
+    },
+    {
+      "id": "P73_quadratic_bezier",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "613cf33e3a110be5615892d68318724c9329aaceacd67982d1ba67c0f5f6ff33"
+    },
+    {
+      "id": "P74_ribbon_extrusion",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "186430518ec2f5fb85d2ea13ea59ad4bbcce2419ad7ca32b703f9f3a5d194e52"
+    },
+    {
+      "id": "P75_point_perspective",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "fe3cbb434a5fd3d4abf02c2b50759a7b088eb51ed2e9abd59eed0987589e5b37"
+    },
+    {
+      "id": "P76_sprite_atlas",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "aeb52f1f7bf2f16a6b1ed91957feaefcd738557f8849fcbf15da1c7d70ea3059"
+    },
+    {
+      "id": "P77_dual_uv_projector",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "58bc676b254aac3898d45b54a25bc1548672162c57626a542905432cbd04d350"
+    },
+    {
+      "id": "P78_quaternion_instance",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1425547b9b1516a8d49f023879c196e92e0a20f2349bf53e3b10430e15697b1a"
+    },
+    {
+      "id": "P79_centroid_uv",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "be3a439682d0458939a98ab5b5d064b84102db34142b894e85e0d392ecf2013f"
+    },
+    {
+      "id": "P80_stable_depth_pass",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "7f6e46755b7c0092050f18b5ef0c3636bb536725add3e40d7b9c4a59103bf012"
+    },
+    {
+      "id": "P81_cascade_const_bounds",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1d8891fdf95bfbcf8eca56304521692366dbacd1f7939bed86224e06f046326b"
+    },
+    {
+      "id": "P82_packed_affine",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "68f1ae9c74ccd6ad1e09716f66cbd9bd9d379eb264293221e177140cacc16be4"
+    },
+    {
+      "id": "P83_centroid_lightmap",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "735e5f3ecc1912622161d23f06746dcb53b6f0af0117835f805d49a085406d18"
+    },
+    {
+      "id": "P84_material_array_layer",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ac0d3284c6283ff2767d20eaeb7852668e82615015d9663404140862bb2e48a5"
+    },
+    {
+      "id": "P85_switch_color_modes",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ea88fc465713bce95427a6c6ed803b7b92274b41c78edde882b09d9a2b4fd9a3"
+    },
+    {
+      "id": "P86_hammersley_bit_reverse",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2a8766632bb251ef2132ffde68fd8e69bf8e387d3d8fd7f8b0a1de961c9e8bc1"
+    },
+    {
+      "id": "P87_yuv_conversion",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "5a34f4ae11114b8adcff133b8d0d7132b888d1f577634ba75181ca90ee8f0c11"
+    },
+    {
+      "id": "P88_shading_frame_out",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "e37408f53dbae181c7766aa66aff3d57ab31cb8be457811416bb15397f8854fb"
+    },
+    {
+      "id": "P89_front_to_back_volume",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "c79e858fbe070dab9f189e808178d42231de5ab7be6cf0426d14971d52be6480"
+    },
+    {
+      "id": "P90_cutout_permutation",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1e215c97a33d7dc50c7d26878544a6478b77130b7fbad652fc8527dd2a083471"
+    },
+    {
+      "id": "P91_histogram_bins",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "027cf2c6841a3628a902a8adccd4c9632b27685195417b1a29c37b0f919aa400"
+    },
+    {
+      "id": "P92_struct_array_parameter",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1cb2e23f8f3c2e3a875767089239d48387081ed4de4826200223dc0d3dd85e25"
+    },
+    {
+      "id": "P93_nested_material_constructor",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "a24693251855e8caeb0d46d361d3e0776668cc422aea495c02f9bd7eb57ed939"
+    }
+  ],
+  "regressions": [
+    {
+      "id": "copy_out",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "90e3ee693af51bba9f6b2facd382121523c7139948759f351b8e20ec17ff7e28"
+    },
+    {
+      "id": "jump_targets",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2aff264b007401f276d50840dada936bea24b8fc0a08153af596fcf3734dd037"
+    },
+    {
+      "id": "constructors",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "2ad1f4b6adc0aae17c1264a10f1b55bbb6ab7d117f07cebb806b8365c1242c21"
+    },
+    {
+      "id": "names",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "1c635c6fc647cc90a7d4e98dc7a58b50972e2dc366b25e38a86abe633cd8757a"
+    },
+    {
+      "id": "logical_effects",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "cbb5bb093820070468677bedf124ebe8f680ff39d12409ee22b8fb3570ae54b3"
+    },
+    {
+      "id": "matrix_builtins",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "ce4df45bcc2d459088bcfbffb6b26eb541dd4dc1d7c4ad3e528cceb4698bf07b"
+    },
+    {
+      "id": "anonymous_ubo",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "da36418d6ef6c3f3b0f04f1212bab0778ad3b538e706b65621f9540e0b9b15b2"
+    },
+    {
+      "id": "sampler_argument",
+      "ok": true,
+      "messages": [],
+      "wgsl_sha256": "77448e47b904f39057822fc5d11a33773ed30e9d2be92afc6bc6edd2b305c83b"
+    }
+  ]
+}
