@@ -46,17 +46,17 @@ if !report.is_ok() {
 println(report.vertex.reflection.to_json())
 ```
 
-## Live WebGL2 Driver Parity (`36/36`)
+## WebGL2 driver parity
 
-Every shader in `corpus/webgl2_cases.json` (18 valid + 18 invalid GLSL ES 3.00 shaders) is verified both by `moon test` (`conformance_test.mbt`) and against a live Chromium ANGLE WebGL2 driver (`scripts/verify_webgl2_parity.py`, results saved in `corpus/webgl2_parity_report.json`):
+The corpus contains 153 GLSL ES 3.00 shaders (93 valid and 60 invalid), plus 13 vertex/fragment link pairs. It includes rendering passes for PBR/IBL, skinning, deferred shading and screen-space effects. The black-box tests check every verdict and reanalyze formatted and minified valid shaders on each target.
 
-- **Compile/Link Verdict Parity**: **36 / 36 (100%)** agreement with `WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)`
-- **GPU `std140` UBO Byte Offsets (`SceneUBO`)**: exact byte-for-byte match (`uViewProj=0`, `uCameraPos=64`, `uTime=76`, `uFogColor=80`, `uFogDensity=92`, `total_bytes=96`)
+Run `python scripts/sync_conformance.py` after editing the JSON fixtures. Run `python scripts/verify_webgl2_parity.py` with Playwright and Chromium installed to check the embedded corpus, compile the shaders in a live WebGL2 context, and regenerate `corpus/webgl2_parity_report.json`. The report records the actual renderer and browser version.
 
-## Scope & Honest Boundaries
+The driver check compares the MoonBit reflection with uniform offsets, element counts, array and matrix strides, and block sizes. `SceneUBO` spans 96 bytes. `ComplexPbrUBO` spans 320 bytes and exercises two nested light structures, scalar weights and rectangular matrices. Recursive reflection stores child offsets relative to the enclosing structure and describes array elements once with a stride.
 
-- **Supported**: GLSL ES 3.00 (WebGL2) vertex and fragment shaders, `#ifdef` macro permutations, static type & precision checking, `std140` reflection, Vertex→Fragment varying linking, formatting, and safe minification across Native / JS / Wasm-GC.
-- **Not yet in v0.1**: Desktop GLSL 4.50+ compute/geometry/tessellation stages, SPIR-V / WGSL codegen backends, constant-expression evaluation for non-literal array bounds, and `invariant` / `centroid` cross-stage link nuances beyond `flat`/`smooth`.
+## Scope
+
+The frontend targets vertex and fragment shaders in GLSL ES 3.00. Its scalar constant evaluator resolves scoped constant references, arithmetic, conversions and array lengths for declarations and switch labels. The linker follows the measured ANGLE behavior for flat/smooth, centroid and output invariance. The deterministic fuzz suite runs 640 distinct mutations through analysis, formatting, minification and linking. Recursive descent reports a diagnostic at 128 nested parser calls. The layout calculator supports column-major std140. Desktop stages, row-major layout and SPIR-V/WGSL generation are outside its current scope.
 
 ## License
 

@@ -9,6 +9,7 @@ pub(all) struct ParseResult {
 ///|
 priv struct Parser {
   tokens : Array[@lexer.Token]
+  mut depth : Int32
   mut pos : Int32
   diags : Array[@span.Diagnostic]
   known_structs : Map[String, Bool]
@@ -16,7 +17,7 @@ priv struct Parser {
 
 ///|
 fn Parser::new(tokens : Array[@lexer.Token]) -> Parser {
-  Parser::{ tokens, pos: 0, diags: [], known_structs: Map([]), }
+  Parser::{ tokens, depth: 0, pos: 0, diags: [], known_structs: Map([]), }
 }
 
 ///|
@@ -200,24 +201,38 @@ fn Parser::parse_layout_list(self : Parser) -> Array[@ast.LayoutItem] {
 
 ///|
 fn Parser::parse_type_qualifier(self : Parser) -> @ast.TypeQualifier {
+  let mut centroid = false
   let mut invariant = false
   let mut interp : @ast.InterpQual? = None
   let layout : Array[@ast.LayoutItem] = []
   let mut storage : @ast.StorageQual? = None
   let mut precision : @ast.PrecisionQual? = None
+  let start = self.pos
   while !self.is_eof() {
     match self.peek_kind() {
       @lexer.TokenKind::KwInvariant => {
+        if self.pos != start {
+          self.error("invariant must be the first qualifier", self.peek().span)
+        }
         ignore(self.bump())
         invariant = true
       }
-      @lexer.TokenKind::KwFlat => {
-        ignore(self.bump())
-        interp = Some(@ast.InterpQual::Flat)
-      }
-      @lexer.TokenKind::KwSmooth => {
-        ignore(self.bump())
-        interp = Some(@ast.InterpQual::Smooth)
+      @lexer.TokenKind::KwFlat | @lexer.TokenKind::KwSmooth => {
+        let tok = self.bump()
+        if centroid ||
+          interp is Some(_) ||
+          storage is Some(_) ||
+          precision is Some(_) {
+          self.error(
+            "interpolation must occur once before storage and precision",
+            tok.span,
+          )
+        }
+        interp = if tok.kind == @lexer.TokenKind::KwFlat {
+          Some(Flat)
+        } else {
+          Some(Smooth)
+        }
       }
       @lexer.TokenKind::KwLayout => {
         ignore(self.bump())
@@ -226,32 +241,30 @@ fn Parser::parse_type_qualifier(self : Parser) -> @ast.TypeQualifier {
         }
       }
       @lexer.TokenKind::KwCentroid => {
-        ignore(self.bump())
-        match self.peek_kind() {
-          @lexer.TokenKind::KwIn => {
-            ignore(self.bump())
-            storage = Some(@ast.StorageQual::CentroidIn)
-          }
-          @lexer.TokenKind::KwOut => {
-            ignore(self.bump())
-            storage = Some(@ast.StorageQual::CentroidOut)
-          }
-          _ =>
-            self.error(
-              "expected 'in' or 'out' after 'centroid'",
-              self.peek().span,
-            )
+        if centroid || storage is Some(_) || precision is Some(_) {
+          self.error(
+            "centroid must occur once before storage and precision",
+            self.peek().span,
+          )
         }
+        ignore(self.bump())
+        centroid = true
       }
       @lexer.TokenKind::KwConst => {
         ignore(self.bump())
         storage = Some(@ast.StorageQual::Const)
       }
       @lexer.TokenKind::KwIn => {
+        if precision is Some(_) {
+          self.error("precision must follow storage", self.peek().span)
+        }
         ignore(self.bump())
         storage = Some(@ast.StorageQual::In)
       }
       @lexer.TokenKind::KwOut => {
+        if precision is Some(_) {
+          self.error("precision must follow storage", self.peek().span)
+        }
         ignore(self.bump())
         storage = Some(@ast.StorageQual::Out)
       }
@@ -276,6 +289,16 @@ fn Parser::parse_type_qualifier(self : Parser) -> @ast.TypeQualifier {
         precision = Some(@ast.PrecisionQual::Highp)
       }
       _ => break
+    }
+  }
+  if centroid {
+    storage = match storage {
+      Some(In) => Some(CentroidIn)
+      Some(Out) => Some(CentroidOut)
+      _ => {
+        self.error("centroid requires in or out storage", self.peek().span)
+        storage
+      }
     }
   }
   @ast.TypeQualifier::{ invariant, interp, layout, storage, precision, }
@@ -336,6 +359,7 @@ fn Parser::parse_field_list(self : Parser) -> Array[@ast.FieldDecl] {
     let qual = self.parse_type_qualifier()
     match self.parse_type_spec() {
       None => {
+        ignore(self.bump())
         self.synchronize_stmt()
         continue
       }
@@ -431,6 +455,15 @@ fn Parser::parse_top_decl(self : Parser) -> @ast.Decl? {
       }
     }
   }
+  if self.peek_kind() == @lexer.TokenKind::KwInvariant &&
+    self.peek_at(2).kind == @lexer.TokenKind::Semicolon {
+    if self.peek_at(1).kind is @lexer.TokenKind::Ident(name) {
+      ignore(self.bump())
+      ignore(self.bump())
+      let end = self.bump().span
+      return Some(@ast.Decl::Invariant(name, start_span.merge(end)))
+    }
+  }
   let qual = self.parse_type_qualifier()
   // Default layout declaration: `layout(std140) uniform;`
   if self.peek_kind() == @lexer.TokenKind::Semicolon {
@@ -487,6 +520,11 @@ fn Parser::parse_top_decl(self : Parser) -> @ast.Decl? {
   }
   // Function prototype or definition
   if self.peek_kind() == @lexer.TokenKind::LParen {
+    if qual.invariant ||
+      qual.interp is Some(_) ||
+      qual.storage is Some(CentroidIn | CentroidOut) {
+      self.error("invalid qualifier for a function return type", start_span)
+    }
     let params = self.parse_param_list()
     if self.peek_kind() == @lexer.TokenKind::LBrace {
       let (body, end_span) = self.parse_block_stmts()
@@ -749,6 +787,17 @@ fn Parser::parse_local_var_decl(
 
 ///|
 fn Parser::parse_stmt(self : Parser) -> @ast.Stmt {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return Empty(span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let start_span = self.peek().span
   match self.peek_kind() {
     @lexer.TokenKind::LBrace => {
@@ -853,6 +902,7 @@ fn Parser::parse_stmt(self : Parser) -> @ast.Stmt {
               "expected 'case' or 'default' in switch",
               self.peek().span,
             )
+            ignore(self.bump())
             self.synchronize_stmt()
             continue
           }
@@ -976,6 +1026,17 @@ fn assign_op_of(kind : @lexer.TokenKind) -> @ast.AssignOp? {
 
 ///|
 fn Parser::parse_assignment_expr(self : Parser) -> @ast.Expr {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return IntLit(0, span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let lhs = self.parse_ternary_expr()
   match assign_op_of(self.peek_kind()) {
     Some(op) => {
@@ -1046,6 +1107,17 @@ fn Parser::parse_binary_expr(self : Parser, min_prec : Int32) -> @ast.Expr {
 
 ///|
 fn Parser::parse_unary_expr(self : Parser) -> @ast.Expr {
+  if self.depth >= 128 {
+    let span = self.peek().span
+    self.error("shader nesting limit exceeded", span)
+    self.pos = self.tokens.length() - 1
+    return IntLit(0, span)
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let start = self.peek().span
   let op : @ast.UnaryOp? = match self.peek_kind() {
     @lexer.TokenKind::Plus => Some(@ast.UnaryOp::Plus)
@@ -1107,7 +1179,10 @@ fn Parser::parse_postfix_expr(self : Parser) -> @ast.Expr {
           Some((fname, fspan)) =>
             // Support `.length()` method call on arrays/vectors/matrices
             if fname == "length" && self.peek_kind() == @lexer.TokenKind::LParen {
-              let (_args, end_span) = self.parse_call_args()
+              let (args, end_span) = self.parse_call_args()
+              if !args.is_empty() {
+                self.error("length() takes no arguments", end_span)
+              }
               expr = @ast.Expr::Call(
                 "__method_length",
                 [expr],

@@ -108,6 +108,456 @@
     "source": "#version 300 es\nprecision highp float;\nuniform vec3 uHorizonColor;\nuniform float uExposure;\nin vec2 vUv;\nin vec3 vNormal;\nout vec4 fragColor;\nvec3 aces(vec3 x) {\n  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n}\nvoid main() {\n  vec3 n = normalize(vNormal);\n  float sky = smoothstep(0.0, 1.0, vUv.y);\n  vec3 col = mix(uHorizonColor, vec3(0.11, 0.25, 0.29), sky) * (0.6 + 0.4 * max(n.y, 0.0));\n  fragColor = vec4(aces(col * uExposure), 1.0);\n}\n"
   },
   {
+    "id": "P19_complex_pbr_ubo",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nstruct Warp { mat2x3 transform; float gain; };\nstruct Light { Warp warp; mat3 basis; vec3 tint; float exposure; };\nlayout(std140) uniform ComplexPbrUBO {\n  Light lights[2];\n  float weights[3];\n  mat3x2 projection;\n} scene;\nin vec2 uv;\nvoid main() {\n  vec3 sum = vec3(0.0);\n  for (int i = 0; i < 2; i++) {\n    Light light = scene.lights[i];\n    sum += light.basis * (light.warp.transform * uv) * light.warp.gain\n           + light.tint * light.exposure * scene.weights[i];\n  }\n  gl_Position = vec4(scene.projection * sum, scene.weights[2], 1.0);\n}\n"
+  },
+  {
+    "id": "P20_cook_torrance_ibl",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 normal;\nin vec3 viewDir;\nuniform vec3 lightDir;\nuniform vec3 albedo;\nuniform float roughness;\nuniform float metallic;\nuniform samplerCube radiance;\nuniform samplerCube irradiance;\nuniform sampler2D brdfLut;\nout vec4 color;\nvoid main() {\n  vec3 n = normalize(normal), v = normalize(viewDir), l = normalize(lightDir);\n  vec3 h = normalize(l + v);\n  float nh = max(dot(n,h),0.0), nv = max(dot(n,v),0.001), nl = max(dot(n,l),0.001);\n  float a = max(roughness*roughness, 0.001), a2 = a*a;\n  float denom = nh*nh*(a2-1.0)+1.0;\n  float d = a2/(3.14159*denom*denom);\n  float k = (roughness+1.0)*(roughness+1.0)/8.0;\n  float g = nv/(nv*(1.0-k)+k)*nl/(nl*(1.0-k)+k);\n  vec3 f0 = mix(vec3(0.04), albedo, metallic);\n  vec3 fresnel = f0+(1.0-f0)*pow(1.0-max(dot(h,v),0.0),5.0);\n  vec3 kd = (1.0-fresnel)*(1.0-metallic);\n  vec2 brdf = texture(brdfLut, vec2(nv,roughness)).rg;\n  vec3 ambient = texture(irradiance,n).rgb*kd*albedo + textureLod(radiance,reflect(-v,n),roughness*5.0).rgb*(f0*brdf.x+brdf.y);\n  color = vec4(ambient+nl*(kd*albedo/3.14159+d*g*fresnel/(4.0*nv*nl)),1.0);\n}\n"
+  },
+  {
+    "id": "P21_pcf_shadow",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform highp sampler2DShadow depthMap;\nin vec4 shadowCoord;\nout vec4 color;\nvoid main() {\n  vec3 p = shadowCoord.xyz/shadowCoord.w*0.5+0.5;\n  vec2 dx = 1.0/vec2(textureSize(depthMap,0));\n  float visible = 0.0;\n  for (int y=-1; y<=1; y++) { for (int x=-1; x<=1; x++) { visible += texture(depthMap,vec3(p.xy+vec2(x,y)*dx,p.z-0.001)); } }\n  color=vec4(vec3(visible/9.0),1.0);\n}\n"
+  },
+  {
+    "id": "P22_weighted_skinning",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform mat4 uBones[32];\nuniform mat4 vp;\nin vec4 weights;\nin uvec4 joints;\nin vec3 position;\nvoid main() {\n  mat4 skin = weights.x*uBones[joints.x]+weights.y*uBones[joints.y]+weights.z*uBones[joints.z]+weights.w*uBones[joints.w];\n  gl_Position = vp*skin*vec4(position,1.0);\n}\n"
+  },
+  {
+    "id": "P23_deferred_mrt",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 normal;\nin vec3 world;\nuniform vec4 material;\nlayout(location=0) out vec4 base;\nlayout(location=1) out vec4 geometry;\nlayout(location=2) out vec4 position;\nlayout(location=3) out vec4 surface;\nvoid main() {\n  base=vec4(material.rgb,1.0);\n  geometry=vec4(normalize(normal)*0.5+0.5,1.0);\n  position=vec4(world,1.0);\n  surface=vec4(material.a,0.04,0.0,1.0);\n}\n"
+  },
+  {
+    "id": "P24_ssao_hemisphere",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D positions;\nuniform mat4 proj;\nuniform vec3 samples[16];\nout vec4 color;\nvoid main() {\n  vec3 p=texture(positions,uv).xyz, n=normalize(texture(tex,uv).xyz);\n  vec3 t=normalize(cross(abs(n.y)<0.9 ? vec3(0,1,0) : vec3(1,0,0),n));\n  mat3 basis=mat3(t,cross(n,t),n);\n  float hits=0.0;\n  for(int i=0;i<16;i++){vec3 q=p+basis*samples[i]*0.5; vec4 clip=proj*vec4(q,1.0); float z=texture(positions,clip.xy/clip.w*0.5+0.5).z; hits += (z>=q.z+0.01 ? 1.0 : 0.0)*smoothstep(0.0,1.0,0.5/max(abs(p.z-z),0.001));}\n  color=vec4(vec3(1.0-hits/16.0),1.0);\n}\n"
+  },
+  {
+    "id": "P25_bloom_soft_knee",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float threshold;\nuniform float knee;\nout vec4 color;\nvoid main() {\n  vec3 hdr=texture(tex,uv).rgb;\n  float b=max(max(hdr.r,hdr.g),hdr.b);\n  float soft=clamp(b-threshold+knee,0.0,2.0*knee);\n  color=vec4(hdr*max(soft*soft/(4.0*knee+0.0001),b-threshold)/max(b,0.0001),1.0);\n}\n"
+  },
+  {
+    "id": "P26_aces_filmic",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float exposure;\nout vec4 color;\nvoid main() {\n  vec3 x=texture(tex,uv).rgb*exposure;\n  color=vec4(clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0),1.0);\n}\n"
+  },
+  {
+    "id": "P27_fxaa_directional",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nfloat luma(vec2 p){return dot(texture(tex,p).rgb,vec3(0.299,0.587,0.114));}\nout vec4 color;\nvoid main() {\n  vec2 px=1.0/vec2(textureSize(tex,0));\n  float nw=luma(uv-px),ne=luma(uv+vec2(px.x,-px.y)),sw=luma(uv+vec2(-px.x,px.y)),se=luma(uv+px);\n  vec2 dir=vec2(sw+se-nw-ne,nw+sw-ne-se);\n  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+0.01),-8.0,8.0)*px;\n  color=(texture(tex,uv-dir/6.0)+texture(tex,uv+dir/6.0))*0.5;\n}\n"
+  },
+  {
+    "id": "P28_instanced_foliage",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 vertex;\nuniform mat4 vp;\nuniform sampler2D placements;\nuniform float time;\nvoid main() {\n  ivec2 cell=ivec2(gl_InstanceID%128,gl_InstanceID/128);\n  vec4 plant=texelFetch(placements,cell,0);\n  vec3 p=vertex*plant.w+plant.xyz;\n  p.x+=sin(time+p.z)*vertex.y*0.1;\n  gl_Position=vp*vec4(p,1.0);\n}\n"
+  },
+  {
+    "id": "P29_sdf_raymarch",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 rayDir;\nuniform vec3 eye;\nfloat field(vec3 p){return min(length(p)-1.0,p.y+1.25);}\nout vec4 color;\nvoid main() {\n  vec3 rd=normalize(rayDir); float t=0.0;\n  for(int i=0;i<64;i++){float d=field(eye+rd*t); if(d<0.001 || t>50.0){break;} t+=d;}\n  vec3 p=eye+rd*t; vec2 e=vec2(0.001,0.0);\n  vec3 n=normalize(vec3(field(p+e.xyy)-field(p-e.xyy),field(p+e.yxy)-field(p-e.yxy),field(p+e.yyx)-field(p-e.yyx)));\n  color=vec4(t>50.0 ? vec3(0.0) : n*0.5+0.5,1.0);\n}\n"
+  },
+  {
+    "id": "P30_terrain_value_noise",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 uv;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}\nout vec4 color;\nvoid main() {\n  vec2 p=uv*32.0,i=floor(p),f=fract(p); vec2 u=f*f*(3.0-2.0*f);\n  float h=mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.0),u.x),u.y);\n  color=vec4(vec3(h),1.0);\n}\n"
+  },
+  {
+    "id": "P31_water_fresnel",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform samplerCube sky;\nin vec3 incident;\nin vec3 normal;\nout vec4 color;\nvoid main() {\n  vec3 i=normalize(incident),n=normalize(normal);\n  float f=0.02+0.98*pow(1.0-max(dot(-i,n),0.0),5.0);\n  vec2 delta=refract(i,n,0.75).xy*0.02;\n  color=vec4(mix(texture(tex,uv+delta).rgb,texture(sky,reflect(i,n)).rgb,f),1.0);\n}\n"
+  },
+  {
+    "id": "P32_particle_billboard",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform mat4 viewProj;\nuniform vec3 rightAxis,upAxis;\nin vec3 center;\nin vec2 corner;\nin float radius;\nout vec2 uv;\nvoid main() {\n  uv=corner*0.5+0.5;\n  gl_Position=viewProj*vec4(center+(rightAxis*corner.x+upAxis*corner.y)*radius,1.0);\n}\n"
+  },
+  {
+    "id": "P33_packed_velocity",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 motion;\nlayout(location=0) out highp uint packedMotion;\nvoid main() {\n  packedMotion=packHalf2x16(clamp(motion,-32.0,32.0));\n}\n"
+  },
+  {
+    "id": "P34_decode_motion",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform highp usampler2D velocity;\nout vec4 color;\nvoid main() {\n  uint bits=texelFetch(velocity,ivec2(gl_FragCoord.xy),0).r;\n  color=vec4(unpackHalf2x16(bits),0.0,1.0);\n}\n"
+  },
+  {
+    "id": "P35_hashed_instance_phase",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 position;\nuniform float tick;\nvoid main() {\n  uint state=floatBitsToUint(position.x)^uint(gl_InstanceID);\n  state=(state^(state>>16u))*2246822519u;\n  float phase=float(state&65535u)/65535.0;\n  gl_Position=vec4(position+vec3(0.0,sin(tick+phase*6.28)*0.02,0.0),1.0);\n}\n"
+  },
+  {
+    "id": "P36_gaussian_separable",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform vec2 axis;\nuniform float sigma;\nout vec4 color;\nvoid main() {\n  vec2 px=axis/vec2(textureSize(tex,0)); vec3 sum=vec3(0); float norm=0.0;\n  for(int i=-4;i<=4;i++){float w=exp(-float(i*i)/(2.0*sigma*sigma)); sum+=texture(tex,uv+float(i)*px).rgb*w;norm+=w;}\n  color=vec4(sum/norm,1.0);\n}\n"
+  },
+  {
+    "id": "P37_depth_linearization",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform vec2 nearFar;\nout vec4 color;\nvoid main() {\n  float z=texture(tex,uv).r*2.0-1.0;\n  float depth=2.0*nearFar.x*nearFar.y/(nearFar.y+nearFar.x-z*(nearFar.y-nearFar.x));\n  color=vec4(vec3(depth/nearFar.y),1.0);\n}\n"
+  },
+  {
+    "id": "P38_sobel_edges",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nfloat luminance(vec2 p){return dot(texture(tex,p).rgb,vec3(0.2126,0.7152,0.0722));}\nout vec4 color;\nvoid main() {\n  vec2 px=1.0/vec2(textureSize(tex,0)); vec2 g=vec2(0);\n  for(int y=-1;y<=1;y++){for(int x=-1;x<=1;x++){float t=luminance(uv+vec2(x,y)*px);g+=vec2(float(x)*(2.0-abs(float(y))),float(y)*(2.0-abs(float(x))))*t;}}\n  color=vec4(vec3(length(g)),1.0);\n}\n"
+  },
+  {
+    "id": "P39_taa_history_clamp",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D history, motion;\nout vec4 color;\nvoid main() {\n  vec3 lo=vec3(1e4),hi=vec3(-1e4);vec2 px=1.0/vec2(textureSize(tex,0));\n  for(int y=-1;y<=1;y++){for(int x=-1;x<=1;x++){vec3 s=texture(tex,uv+vec2(x,y)*px).rgb;lo=min(lo,s);hi=max(hi,s);}}\n  vec3 old=texture(history,uv-texture(motion,uv).xy).rgb;\n  color=vec4(mix(texture(tex,uv).rgb,clamp(old,lo,hi),0.9),1.0);\n}\n"
+  },
+  {
+    "id": "P40_bilateral_depth_blur",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D depthTex; uniform vec2 axis;\nout vec4 color;\nvoid main() {\n  vec2 px=axis/vec2(textureSize(tex,0)); float z=texture(depthTex,uv).r,wSum=0.0;vec4 sum=vec4(0);\n  for(int i=-3;i<=3;i++){vec2 p=uv+float(i)*px;float w=exp(-float(i*i)*0.2-abs(texture(depthTex,p).r-z)*90.0);sum+=texture(tex,p)*w;wSum+=w;}\n  color=sum/wSum;\n}\n"
+  },
+  {
+    "id": "P41_chromatic_aberration",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float strength;\nout vec4 color;\nvoid main() {\n  vec2 d=uv-0.5;vec2 shift=d*dot(d,d)*strength;\n  color=vec4(texture(tex,uv+shift).r,texture(tex,uv).g,texture(tex,uv-shift).b,1.0);\n}\n"
+  },
+  {
+    "id": "P42_lens_barrel",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform vec2 distortion;\nout vec4 color;\nvoid main() {\n  vec2 q=uv*2.0-1.0;float r2=dot(q,q);\n  color=texture(tex,0.5+0.5*q*(1.0+distortion.x*r2+distortion.y*r2*r2));\n}\n"
+  },
+  {
+    "id": "P43_lut_color_grade",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform highp sampler3D lut;\nout vec4 color;\nvoid main() {\n  vec3 rgb=clamp(texture(tex,uv).rgb,0.0,1.0);vec3 size=vec3(textureSize(lut,0));\n  color=vec4(texture(lut,(rgb*(size-1.0)+0.5)/size).rgb,1.0);\n}\n"
+  },
+  {
+    "id": "P44_normal_from_height",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float scale;\nout vec4 color;\nvoid main() {\n  vec2 px=1.0/vec2(textureSize(tex,0));\n  float dx=texture(tex,uv+vec2(px.x,0)).r-texture(tex,uv-vec2(px.x,0)).r;float dy=texture(tex,uv+vec2(0,px.y)).r-texture(tex,uv-vec2(0,px.y)).r;\n  color=vec4(0.5+0.5*normalize(vec3(-dx*scale,-dy*scale,1.0)),1.0);\n}\n"
+  },
+  {
+    "id": "P45_rgbe_decode",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\n\nout vec4 color;\nvoid main() {\n  vec4 rgbe=texture(tex,uv);\n  color=vec4(rgbe.rgb*exp2(rgbe.a*255.0-128.0),1.0);\n}\n"
+  },
+  {
+    "id": "P46_msdf_text",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform vec4 ink;\nout vec4 color;\nvoid main() {\n  vec3 d=texture(tex,uv).rgb;float dist=max(min(d.r,d.g),min(max(d.r,d.g),d.b))-0.5;\n  float alpha=clamp(dist/max(fwidth(dist),0.0001)+0.5,0.0,1.0);color=vec4(ink.rgb,ink.a*alpha);\n}\n"
+  },
+  {
+    "id": "P47_alpha_mask",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float cutoff;\nout vec4 color;\nvoid main() {\n  vec4 sampleColor=texture(tex,uv);if(sampleColor.a<cutoff){discard;}\n  color=sampleColor;\n}\n"
+  },
+  {
+    "id": "P48_premultiplied_over",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D background;\nout vec4 color;\nvoid main() {\n  vec4 fg=texture(tex,uv); color=fg+texture(background,uv)*(1.0-fg.a);\n}\n"
+  },
+  {
+    "id": "P49_log_luminance",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\n\nout vec4 color;\nvoid main() {\n  vec3 s=texture(tex,uv).rgb;\n  color=vec4(log2(max(dot(s,vec3(0.2126,0.7152,0.0722)),0.0001)),0.0,0.0,1.0);\n}\n"
+  },
+  {
+    "id": "P50_dof_coc",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform float focus, aperture;\nout vec4 color;\nvoid main() {\n  float z=texture(tex,uv).r;float coc=clamp(aperture*(z-focus)/max(z,0.001),-1.0,1.0);\n  color=vec4(max(-coc,0.0),max(coc,0.0),0.0,1.0);\n}\n"
+  },
+  {
+    "id": "P51_motion_blur",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D velocity;\nout vec4 color;\nvoid main() {\n  vec2 v=texture(velocity,uv).xy; vec4 sum=vec4(0);\n  for(int i=0;i<8;i++){sum+=texture(tex,uv+(float(i)/7.0-0.5)*v);}\n  color=sum/8.0;\n}\n"
+  },
+  {
+    "id": "P52_radial_shafts",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform vec2 lightUv;\nout vec4 color;\nvoid main() {\n  vec2 stepUv=(uv-lightUv)/24.0,p=uv;vec3 ray=vec3(0.0);float weight=0.1;\n  for(int i=0;i<24;i++){p-=stepUv;ray+=texture(tex,p).rgb*weight;weight*=0.94;}color=vec4(ray,1);\n}\n"
+  },
+  {
+    "id": "P53_octahedral_normal",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 worldNormal;\nout vec4 color;\nvoid main() {\n  vec3 n=normalize(worldNormal);n/=abs(n.x)+abs(n.y)+abs(n.z);\n  vec2 enc=n.z>=0.0?n.xy:(1.0-abs(n.yx))*sign(n.xy);color=vec4(enc*0.5+0.5,0,1);\n}\n"
+  },
+  {
+    "id": "P54_triplanar_mapping",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 world,normal; uniform sampler2D albedo;\nout vec4 color;\nvoid main() {\n  vec3 w=pow(abs(normalize(normal)),vec3(4));w/=w.x+w.y+w.z;\n  color=texture(albedo,world.yz)*w.x+texture(albedo,world.zx)*w.y+texture(albedo,world.xy)*w.z;\n}\n"
+  },
+  {
+    "id": "P55_latlong_environment",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 dir; uniform sampler2D env;\nout vec4 color;\nvoid main() {\n  vec3 n=normalize(dir);vec2 coord=vec2(atan(n.z,n.x)/6.283185+0.5,acos(clamp(n.y,-1.0,1.0))/3.141593);\n  color=texture(env,coord);\n}\n"
+  },
+  {
+    "id": "P56_tangent_normal_map",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 normal,tangent; in vec2 uv;uniform sampler2D normals;\nout vec4 color;\nvoid main() {\n  vec3 n=normalize(normal);vec3 t=normalize(tangent-dot(tangent,n)*n);\n  mat3 tbn=mat3(t,cross(n,t),n);color=vec4(normalize(tbn*(texture(normals,uv).xyz*2.0-1.0))*0.5+0.5,1);\n}\n"
+  },
+  {
+    "id": "P57_analytic_wireframe",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 bary;uniform vec3 fill,wire;\nout vec4 color;\nvoid main() {\n  vec3 edge=smoothstep(vec3(0),fwidth(bary)*1.5,bary);\n  color=vec4(mix(wire,fill,min(edge.x,min(edge.y,edge.z))),1);\n}\n"
+  },
+  {
+    "id": "P58_fog_extinction",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 lit;in float eyeDepth;uniform vec3 fog;uniform float density;\nout vec4 color;\nvoid main() {\n  float transmission=exp(-density*max(eyeDepth,0.0));color=vec4(mix(fog,lit,transmission),1);\n}\n"
+  },
+  {
+    "id": "P59_variance_shadow",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 shadow;uniform sampler2D moments;\nout vec4 color;\nvoid main() {\n  vec2 m=texture(moments,shadow.xy).rg;float v=max(m.y-m.x*m.x,0.00001);float d=shadow.z-m.x;\n  float p=d<=0.0?1.0:v/(v+d*d);color=vec4(vec3(smoothstep(0.2,1.0,p)),1);\n}\n"
+  },
+  {
+    "id": "P60_point_sprite_falloff",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform vec4 tint;\nout vec4 color;\nvoid main() {\n  vec2 d=gl_PointCoord*2.0-1.0;float a=max(1.0-dot(d,d),0.0);color=vec4(tint.rgb,tint.a*a*a);\n}\n"
+  },
+  {
+    "id": "P61_double_sided_foliage",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 normal; uniform vec3 light;\nout vec4 color;\nvoid main() {\n  vec3 n=gl_FrontFacing?normalize(normal):-normalize(normal);color=vec4(vec3(max(dot(n,light),0.0)),1);\n}\n"
+  },
+  {
+    "id": "P62_soft_particles",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D depth;uniform float fade;in float sceneZ;\nout vec4 color;\nvoid main() {\n  float z=texelFetch(depth,ivec2(gl_FragCoord.xy),0).r;color=vec4(1,1,1,clamp((z-sceneZ)*fade,0.0,1.0));\n}\n"
+  },
+  {
+    "id": "P63_rounded_panel",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 local;uniform vec2 halfSize;uniform float radius;\nout vec4 color;\nvoid main() {\n  vec2 q=abs(local)-halfSize+radius;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;color=vec4(1,1,1,clamp(0.5-d/fwidth(d),0.0,1.0));\n}\n"
+  },
+  {
+    "id": "P64_parallax_occlusion",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 uv;in vec3 tangentView;uniform sampler2D heightMap;\nout vec4 color;\nvoid main() {\n  vec2 p=uv,delta=tangentView.xy/max(tangentView.z,0.1)*0.003;float layer=0.0;\n  do{p-=delta;layer+=0.0625;}while(layer<texture(heightMap,p).r && layer<1.0);color=vec4(p,layer,1);\n}\n"
+  },
+  {
+    "id": "P65_weighted_oit_resolve",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D accum,reveal;\nout vec4 color;\nvoid main() {\n  ivec2 p=ivec2(gl_FragCoord.xy);vec4 a=texelFetch(accum,p,0);float r=texelFetch(reveal,p,0).r;\n  color=vec4(a.rgb/max(a.a,1e-5),1.0-r);\n}\n"
+  },
+  {
+    "id": "P66_checker_antialias",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 uv;\nout vec4 color;\nvoid main() {\n  vec2 p=uv*16.0,w=max(fwidth(p),vec2(1e-4));vec2 wave=abs(fract(p*0.5)*2.0-1.0);\n  vec2 a=smoothstep(0.5-w,0.5+w,wave);color=vec4(vec3(a.x+a.y-2.0*a.x*a.y),1);\n}\n"
+  },
+  {
+    "id": "P67_fullscreen_triangle",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nout vec2 uv;\nvoid main() {\n  ivec2 corner=ivec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=vec2(corner);gl_Position=vec4(2.0*uv-1.0,0,1);\n}\n"
+  },
+  {
+    "id": "P68_skybox_far_plane",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 dir;uniform mat4 rotationProjection;out vec3 lookupDir;\nvoid main() {\n  vec4 p=rotationProjection*vec4(dir,1.0);lookupDir=dir;gl_Position=p.xyww;\n}\n"
+  },
+  {
+    "id": "P69_velocity_reprojection",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 pos;uniform mat4 currentVP,lastVP;out vec4 now,previous;\nvoid main() {\n  now=currentVP*vec4(pos,1.0);previous=lastVP*vec4(pos,1.0);gl_Position=now;\n}\n"
+  },
+  {
+    "id": "P70_inverse_transpose",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 position,normal;uniform mat4 model,vp;out vec3 worldNormal;\nvoid main() {\n  worldNormal=normalize(transpose(inverse(mat3(model)))*normal);gl_Position=vp*model*vec4(position,1);\n}\n"
+  },
+  {
+    "id": "P71_morph_targets",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 base,deltaA,deltaB;uniform vec2 blend;uniform mat4 mvp;\nvoid main() {\n  vec3 p=base+deltaA*blend.x+deltaB*blend.y;gl_Position=mvp*vec4(p,1);\n}\n"
+  },
+  {
+    "id": "P72_terrain_heightfield",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 grid;uniform sampler2D heightMap;uniform vec3 scale;uniform mat4 vp;\nvoid main() {\n  float h=textureLod(heightMap,grid,0.0).r;gl_Position=vp*vec4(vec3(grid.x,h,grid.y)*scale,1);\n}\n"
+  },
+  {
+    "id": "P73_quadratic_bezier",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform vec3 p0,p1,p2;in float param;uniform mat4 vp;\nvoid main() {\n  vec3 a=mix(p0,p1,param),b=mix(p1,p2,param);gl_Position=vp*vec4(mix(a,b,param),1);\n}\n"
+  },
+  {
+    "id": "P74_ribbon_extrusion",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 a,b;in vec2 corner;uniform mat4 vp;uniform vec2 pixel;\nvoid main() {\n  vec4 p=vp*vec4(a,1),q=vp*vec4(b,1);vec2 dir=normalize((q.xy/q.w-p.xy/p.w)/pixel);\n  vec4 r=mix(p,q,corner.x);r.xy+=vec2(-dir.y,dir.x)*corner.y*pixel*r.w;gl_Position=r;\n}\n"
+  },
+  {
+    "id": "P75_point_perspective",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 pos;uniform mat4 vp;uniform float radius;\nvoid main() {\n  gl_Position=vp*vec4(pos,1);gl_PointSize=clamp(radius/max(gl_Position.w,0.001),1.0,64.0);\n}\n"
+  },
+  {
+    "id": "P76_sprite_atlas",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 corner;in vec4 atlasRect; uniform mat3 transform; out vec2 uv;\nvoid main() {\n  uv=mix(atlasRect.xy,atlasRect.zw,corner);vec3 p=transform*vec3(corner,1);gl_Position=vec4(p.xy,0,p.z);\n}\n"
+  },
+  {
+    "id": "P77_dual_uv_projector",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform mat2x4 projector; in vec2 local; out vec2 uv;\nvoid main() {\n  vec4 projected=projector*local;uv=projected.xy/projected.w;gl_Position=projected;\n}\n"
+  },
+  {
+    "id": "P78_quaternion_instance",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec4 quat;in vec3 pos,origin;uniform mat4 vp;\nvoid main() {\n  vec3 t=2.0*cross(quat.xyz,pos);vec3 r=pos+quat.w*t+cross(quat.xyz,t);gl_Position=vp*vec4(r+origin,1.0);\n}\n"
+  },
+  {
+    "id": "P79_centroid_uv",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec2 uv;centroid out vec2 texCoord;\nvoid main() {\n  texCoord=uv;gl_Position=vec4(uv,0,1);\n}\n"
+  },
+  {
+    "id": "P80_stable_depth_pass",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 position;uniform mat4 mvp;invariant gl_Position;invariant out vec3 vPos;\nvoid main() {\n  vPos=position;gl_Position=mvp*vec4(position,1);\n}\n"
+  },
+  {
+    "id": "P81_cascade_const_bounds",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nconst int splits=(1<<2);const int layers=splits*2-1;uniform mat4 shadows[layers];in vec3 pos;uniform int cascade;\nvoid main() {\n  gl_Position=shadows[clamp(cascade,0,shadows.length()-1)]*vec4(pos,1);\n}\n"
+  },
+  {
+    "id": "P82_packed_affine",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 local;uniform mat4x2 affine;uniform float plane;\nvoid main() {\n  vec2 p=affine*vec4(local,1);gl_Position=vec4(p,plane,1);\n}\n"
+  },
+  {
+    "id": "P83_centroid_lightmap",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nsmooth centroid in vec2 lightUv;uniform sampler2D lightmap;\nout vec4 color;\nvoid main() {\n  color=texture(lightmap,lightUv);\n}\n"
+  },
+  {
+    "id": "P84_material_array_layer",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nflat in int layer;in vec2 uv;uniform highp sampler2DArray maps;\nout vec4 color;\nvoid main() {\n  color=texture(maps,vec3(uv,float(layer)));\n}\n"
+  },
+  {
+    "id": "P85_switch_color_modes",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform int mode;\nout vec4 color;\nvoid main() {\n  vec3 c=texture(tex,uv).rgb;const int invertMode=1<<1;\n  switch(mode){case 1:c=vec3(dot(c,vec3(0.3333)));break;case invertMode:c=1.0-c;break;default:break;}color=vec4(c,1);\n}\n"
+  },
+  {
+    "id": "P86_hammersley_bit_reverse",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nflat in uint sampleId;\nout vec4 color;\nvoid main() {\n  uint x=sampleId;x=((x&0x55555555u)<<1u)|((x>>1u)&0x55555555u);x=((x&0x33333333u)<<2u)|((x>>2u)&0x33333333u);x=((x&0x0f0f0f0fu)<<4u)|((x>>4u)&0x0f0f0f0fu);x=((x&0x00ff00ffu)<<8u)|((x>>8u)&0x00ff00ffu);x=(x<<16u)|(x>>16u);color=vec4(float(sampleId)/1024.0,float(x)*2.3283064e-10,0,1);\n}\n"
+  },
+  {
+    "id": "P87_yuv_conversion",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform sampler2D tex;\nin vec2 uv;\nuniform sampler2D chroma;\nout vec4 color;\nvoid main() {\n  float y=texture(tex,uv).r;vec2 c=texture(chroma,uv).rg-0.5;\n  color=vec4(y+1.5748*c.y,y-0.1873*c.x-0.4681*c.y,y+1.8556*c.x,1.0);\n}\n"
+  },
+  {
+    "id": "P88_shading_frame_out",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 normal;void frame(vec3 n,out vec3 t,out vec3 b){vec3 a=abs(n.z)<0.9?vec3(0,0,1):vec3(1,0,0);t=normalize(cross(a,n));b=cross(n,t);}\nout vec4 color;\nvoid main() {\n  vec3 t,b;frame(normalize(normal),t,b);color=vec4(cross(t,b)*0.5+0.5,1);\n}\n"
+  },
+  {
+    "id": "P89_front_to_back_volume",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nuniform highp sampler3D density;in vec3 start;uniform vec3 stepDir;void composite(inout vec4 dst,vec4 src){dst+=(1.0-dst.a)*src;}\nout vec4 color;\nvoid main() {\n  vec4 acc=vec4(0);vec3 p=start;for(int i=0;i<32;i++){float a=texture(density,p).r*0.1;composite(acc,vec4(vec3(a),a));if(acc.a>0.99){break;}p+=stepDir;}color=acc;\n}\n"
+  },
+  {
+    "id": "P90_cutout_permutation",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\n#define MASKED\nuniform sampler2D albedo;in vec2 uv;\nout vec4 color;\nvoid main() {\n  vec4 c=texture(albedo,uv);\n  #ifdef MASKED\n  if(c.a<0.5){discard;}\n  #endif\n  color=c;\n}\n"
+  },
+  {
+    "id": "P91_histogram_bins",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nconst uint flags=0x15u;\nconst float logStep=0.5+1.5;\nconst int taps=((flags&1u)!=0u && !bool(0))?int(logStep)*2:1;\nuniform vec3 kernel[taps];\nout float energy;\nvoid main() {\n  float weights[kernel.length()];energy=0.0;for(int i=0;i<weights.length();i++){weights[i]=dot(kernel[i],kernel[i]);energy+=weights[i];}gl_Position=vec4(kernel[0],1.0);\n}\n"
+  },
+  {
+    "id": "P92_struct_array_parameter",
+    "stage": "vertex",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nconst int cascadeCount=2+1;struct Cascade{mat4 view;vec2 ranges[cascadeCount];};\nuniform Cascade cascades[cascadeCount];\nfloat nearClip(vec2 r[cascadeCount],int i){return r[i].x;}\nvoid main() {\n  int layer=gl_InstanceID%cascadeCount;gl_Position=cascades[layer].view*vec4(0.0,0.0,nearClip(cascades[layer].ranges,layer),1.0);\n}\n"
+  },
+  {
+    "id": "P93_nested_material_constructor",
+    "stage": "fragment",
+    "expect_valid": true,
+    "source": "#version 300 es\nprecision highp float;\nstruct Coat {vec3 tint;float strength;}; struct Material {Coat base;Coat top;};uniform vec3 albedo;in float ndv;\nout vec4 color;\nvoid main() {\n  Material m=Material(Coat(albedo,1.0),Coat(vec3(0.04),0.5));float f=m.top.strength*pow(1.0-clamp(ndv,0.0,1.0),5.0);color=vec4(mix(m.base.tint,m.top.tint,f),1.0);\n}\n"
+  },
+  {
     "id": "N01_implicit_int_to_float_init",
     "stage": "fragment",
     "expect_valid": false,
@@ -201,7 +651,8 @@
     "id": "N16_missing_main",
     "stage": "fragment",
     "expect_valid": false,
-    "source": "#version 300 es\nprecision highp float;\nfloat helper(float x) { return x * 2.0; }\n"
+    "source": "#version 300 es\nprecision highp float;\nfloat helper(float x) { return x * 2.0; }\n",
+    "link_peer": "#version 300 es\nvoid main(){gl_Position=vec4(0.0);}\n"
   },
   {
     "id": "N17_legacy_attribute_keyword",
@@ -214,5 +665,257 @@
     "stage": "fragment",
     "expect_valid": false,
     "source": "#version 300 es\nprecision highp float;\nout vec4 fragColor;\nvoid main() {\n  break;\n  fragColor = vec4(1.0);\n}\n"
+  },
+  {
+    "id": "N19_nonconstant_uniform_bound",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform int jointCount; uniform mat4 bones[jointCount];\nvoid main() {\n  gl_Position=bones[0]*vec4(1);\n}\n"
+  },
+  {
+    "id": "N20_negative_local_bound",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  float coeff[1-3];\n}\n"
+  },
+  {
+    "id": "N21_zero_member_bound",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nconst int Count=4;struct Tile {vec2 offsets[Count-4];};\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N22_float_block_dimension",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nlayout(std140) uniform Weights{float taps[2.0];};\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N23_parameter_dynamic_extent",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform int n;float first(float values[n]){return values[0];}\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N24_repeat_folded_case",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform int pass;\nvoid main() {\n  switch(pass){case 2:break;case 1<<1:break;}\n}\n"
+  },
+  {
+    "id": "N25_duplicate_default",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform int pass;\nvoid main() {\n  switch(pass){default:break;case 0:break;default:break;}\n}\n"
+  },
+  {
+    "id": "N26_runtime_case",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform int mode;uniform int fallback;\nvoid main() {\n  switch(mode){case fallback:break;}\n}\n"
+  },
+  {
+    "id": "N27_case_signedness",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform uint bits;\nvoid main() {\n  switch(bits){case -1:break;}\n}\n"
+  },
+  {
+    "id": "N28_float_switch",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform float blend;\nvoid main() {\n  switch(blend){case 1:break;}\n}\n"
+  },
+  {
+    "id": "N29_recursive_lighting",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nfloat bounce(float x){return x<0.1?x:bounce(x*0.5);}out vec4 c;\nvoid main() {\n  c=vec4(bounce(1.0));\n}\n"
+  },
+  {
+    "id": "N30_bad_main_parameter",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main(float weight) {\n  \n}\n"
+  },
+  {
+    "id": "N31_outside_continue",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  if(gl_FrontFacing){continue;}\n}\n"
+  },
+  {
+    "id": "N32_integer_loop_guard",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  int i=2;while(i){i--;}\n}\n"
+  },
+  {
+    "id": "N33_invariant_sampler",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ninvariant uniform sampler2D image;\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N34_invariant_vertex_attribute",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ninvariant in vec3 position;\nvoid main() {\n  gl_Position=vec4(position,1);\n}\n"
+  },
+  {
+    "id": "N35_invariant_fragment_varying",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ninvariant in vec2 uv;out vec4 c;\nvoid main() {\n  c=vec4(uv,0,1);\n}\n"
+  },
+  {
+    "id": "N36_standalone_invariant_local",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform vec3 origin;invariant origin;\nvoid main() {\n  gl_Position=vec4(origin,1);\n}\n"
+  },
+  {
+    "id": "N37_centroid_interpolation_order",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ncentroid smooth out vec3 normal;\nvoid main() {\n  normal=vec3(1);\n}\n"
+  },
+  {
+    "id": "N38_centroid_fragment_color",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ncentroid out vec4 c;\nvoid main() {\n  c=vec4(1);\n}\n"
+  },
+  {
+    "id": "N39_centroid_vertex_attribute",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\ncentroid in vec4 p;\nvoid main() {\n  gl_Position=p;\n}\n"
+  },
+  {
+    "id": "N40_integer_varying_smooth",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nout ivec2 tile;\nvoid main() {\n  tile=ivec2(0);\n}\n"
+  },
+  {
+    "id": "N41_unqualified_integer_sampler",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform usampler2D ids;out vec4 c;\nvoid main() {\n  c=vec4(texelFetch(ids,ivec2(0),0));\n}\n"
+  },
+  {
+    "id": "N42_mutate_uniform_member",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nlayout(std140) uniform Frame{vec4 tint;} frame;\nvoid main() {\n  frame.tint.x=0.0;\n}\n"
+  },
+  {
+    "id": "N43_mutate_const_array",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nconst int permutation[2]=int[2](1,0);\nvoid main() {\n  permutation[0]++;\n}\n"
+  },
+  {
+    "id": "N44_invalid_hex_literal",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  int flags=0xG;\n}\n"
+  },
+  {
+    "id": "N45_invalid_exponent",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  float exposure=1.0e+;\n}\n"
+  },
+  {
+    "id": "N46_illegal_token",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  vec3 n=vec3(1.0) @ vec3(0.0);\n}\n"
+  },
+  {
+    "id": "N47_unterminated_comment",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n\nvoid main() {\n  float x=1.0; /* truncated material\n}\n"
+  },
+  {
+    "id": "N48_unclosed_feature_guard",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n#ifdef USE_LIGHTMAP\nuniform sampler2D map;\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N49_preprocessor_error",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\n#error unsupported material pass\nvoid main() {\n  \n}\n"
+  },
+  {
+    "id": "N50_missing_semicolon",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform mat4 vp\nvoid main() {\n  gl_Position=vp*vec4(1);\n}\n"
+  },
+  {
+    "id": "N51_unterminated_constructor",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() {\n  c=vec4(vec3(1.0),1.0;\n}\n"
+  },
+  {
+    "id": "N52_missing_struct_field",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nstruct Light{vec3 color;};uniform Light sun;out vec4 c;\nvoid main() {\n  c=vec4(sun.direction,1);\n}\n"
+  },
+  {
+    "id": "N53_overload_no_match",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nfloat lobe(vec3 n,float p){return pow(n.z,p);}out vec4 c;\nvoid main() {\n  c=vec4(lobe(vec2(1),2.0));\n}\n"
+  },
+  {
+    "id": "N54_matrix_shape_mismatch",
+    "stage": "vertex",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform mat2x3 warp;in vec3 p;\nvoid main() {\n  gl_Position=vec4(warp*p,1);\n}\n"
+  },
+  {
+    "id": "N55_branch_type_mismatch",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() {\n  c=gl_FrontFacing?vec4(1):vec3(0);\n}\n"
+  },
+  {
+    "id": "N56_swizzle_write_readonly",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nin vec3 n;\nvoid main() {\n  n.xy=vec2(0.5);\n}\n"
+  },
+  {
+    "id": "N57_float_index",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform vec4 palette[4];out vec4 c;\nvoid main() {\n  c=palette[1.5];\n}\n"
+  },
+  {
+    "id": "N58_bad_struct_constructor",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nstruct Surface{vec3 tint;float alpha;};\nvoid main() {\n  Surface s=Surface(vec3(1),ivec2(0));\n}\n"
+  },
+  {
+    "id": "N59_return_from_void",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nuniform vec4 tint;\nvoid main() {\n  return tint;\n}\n"
+  },
+  {
+    "id": "N60_vector_and_scalar",
+    "stage": "fragment",
+    "expect_valid": false,
+    "source": "#version 300 es\nprecision highp float;\nout vec4 c;\nvoid main() {\n  bool lit=bvec2(true)&&true;c=vec4(lit);\n}\n"
   }
 ]

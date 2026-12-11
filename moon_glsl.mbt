@@ -108,6 +108,19 @@ fn to_checker_stage(stage : ShaderStage) -> @checker.Stage {
 }
 
 ///|
+fn original_diagnostic(
+  d : @span.Diagnostic,
+  pp : @preproc.PreprocessResult,
+  source : @span.LineIndex,
+) -> @span.Diagnostic {
+  let start = d.span.start.offset
+  let end = d.span.end.offset
+  let lo = pp.origins[start].0
+  let hi = if end > start { pp.origins[end - 1].1 } else { lo }
+  { ..d, span: source.span_of(lo, hi), }
+}
+
+///|
 /// Run the full GLSL ES 3.00 pipeline: preprocess -> lex -> parse -> check -> reflect.
 pub fn analyze(
   source : String,
@@ -115,22 +128,27 @@ pub fn analyze(
   defines~ : Map[String, String] = Map([]),
 ) -> AnalysisReport {
   let pp = @preproc.preprocess(source, defines~)
+  let original = @span.LineIndex::new(source)
   let lexed = @lexer.lex(pp.source)
   let parsed = @parser.parse_tokens(lexed.tokens)
   let checked = @checker.check(parsed.unit, to_checker_stage(stage))
-  let refl = @reflect.reflect(parsed.unit, used_globals=checked.used_globals)
+  let refl = @reflect.reflect(
+    parsed.unit,
+    array_lengths=checked.array_lengths,
+    used_globals=checked.used_globals,
+  )
   let diags : Array[@span.Diagnostic] = []
   for d in pp.diagnostics {
     diags.push(d)
   }
   for d in lexed.diagnostics {
-    diags.push(d)
+    diags.push(original_diagnostic(d, pp, original))
   }
   for d in parsed.diagnostics {
-    diags.push(d)
+    diags.push(original_diagnostic(d, pp, original))
   }
   for d in checked.diagnostics {
-    diags.push(d)
+    diags.push(original_diagnostic(d, pp, original))
   }
   AnalysisReport::{
     stage,
@@ -176,6 +194,7 @@ pub fn format_shader(
   defines~ : Map[String, String] = Map([]),
 ) -> Result[String, Array[@span.Diagnostic]] {
   let pp = @preproc.preprocess(source, defines~)
+  let original = @span.LineIndex::new(source)
   let lexed = @lexer.lex(pp.source)
   let parsed = @parser.parse_tokens(lexed.tokens)
   let errs : Array[@span.Diagnostic] = []
@@ -186,12 +205,12 @@ pub fn format_shader(
   }
   for d in lexed.diagnostics {
     if d.severity == @span.Severity::Error {
-      errs.push(d)
+      errs.push(original_diagnostic(d, pp, original))
     }
   }
   for d in parsed.diagnostics {
     if d.severity == @span.Severity::Error {
-      errs.push(d)
+      errs.push(original_diagnostic(d, pp, original))
     }
   }
   if errs.length() > 0 {
@@ -213,6 +232,7 @@ pub fn minify_shader(
   defines~ : Map[String, String] = Map([]),
 ) -> Result[@fmt.MinifyResult, Array[@span.Diagnostic]] {
   let pp = @preproc.preprocess(source, defines~)
+  let original = @span.LineIndex::new(source)
   let lexed = @lexer.lex(pp.source)
   let parsed = @parser.parse_tokens(lexed.tokens)
   let errs : Array[@span.Diagnostic] = []
@@ -223,12 +243,12 @@ pub fn minify_shader(
   }
   for d in lexed.diagnostics {
     if d.severity == @span.Severity::Error {
-      errs.push(d)
+      errs.push(original_diagnostic(d, pp, original))
     }
   }
   for d in parsed.diagnostics {
     if d.severity == @span.Severity::Error {
-      errs.push(d)
+      errs.push(original_diagnostic(d, pp, original))
     }
   }
   if errs.length() > 0 {

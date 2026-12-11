@@ -20,6 +20,8 @@ pub(all) struct ExtensionDirective {
 /// Output of the GLSL ES 3.00 preprocessor.
 #derive(Eq, Debug)
 pub(all) struct PreprocessResult {
+  // Physical source range of each preprocessed character, followed by EOF.
+  origins : Array[(Int32, Int32)]
   source : String
   version : VersionDirective?
   extensions : Array[ExtensionDirective]
@@ -98,6 +100,7 @@ fn slice_chars(chars : Array[Char], start : Int32, end : Int32) -> String {
 /// Also handles backslash line continuations.
 fn strip_comments_and_splice(
   source : String,
+  physical : Array[Int32],
   diags : Array[@span.Diagnostic],
 ) -> Array[String] {
   let chars = source.to_array()
@@ -130,6 +133,7 @@ fn strip_comments_and_splice(
     if c == '/' && i + 1 < n && chars[i + 1] == '*' {
       let open_line = line
       i = i + 2
+      physical.push(i - 2)
       cleaned.write_char(' ')
       let mut closed = false
       while i < n {
@@ -139,6 +143,7 @@ fn strip_comments_and_splice(
           break
         }
         if chars[i] == '\n' {
+          physical.push(i)
           cleaned.write_char('\n')
           line = line + 1
         }
@@ -162,6 +167,7 @@ fn strip_comments_and_splice(
     if c == '\n' {
       line = line + 1
     }
+    physical.push(i)
     cleaned.write_char(c)
     i = i + 1
   }
@@ -244,6 +250,8 @@ fn expand_text(
   line_no : Int32,
   version_no : Int32,
   depth : Int32,
+  disabled~ : Map[String, Bool] = Map([]),
+  on_expansion? : (Int32, Int32, String) -> Unit,
 ) -> String {
   if depth > 32 {
     return input
@@ -261,21 +269,22 @@ fn expand_text(
         i = i + 1
       }
       let ident = slice_chars(chars, start, i)
-      // Predefined GLSL ES 3.00 macros
-      if ident == "__LINE__" {
-        out.write_string(line_no.to_string())
+      let predefined = match ident {
+        "__LINE__" => Some(line_no.to_string())
+        "__FILE__" => Some("0")
+        "__VERSION__" => Some(version_no.to_string())
+        "GL_ES" => Some("1")
+        _ => None
+      }
+      if predefined is Some(value) {
+        out.write_string(value)
+        if on_expansion is Some(record) {
+          record(start, i, value)
+        }
         continue
       }
-      if ident == "__FILE__" {
-        out.write_string("0")
-        continue
-      }
-      if ident == "__VERSION__" {
-        out.write_string(version_no.to_string())
-        continue
-      }
-      if ident == "GL_ES" {
-        out.write_string("1")
+      if disabled.contains(ident) {
+        out.write_string(ident)
         continue
       }
       match macros.get(ident) {
@@ -283,13 +292,19 @@ fn expand_text(
         Some(m) =>
           match m.params {
             None => {
+              disabled.set(ident, true)
               let expanded = expand_text(
                 m.body,
                 macros,
                 line_no,
                 version_no,
                 depth + 1,
+                disabled~,
               )
+              if on_expansion is Some(record) {
+                record(start, i, expanded)
+              }
+              disabled.remove(ident)
               out.write_string(expanded)
             }
             Some(params) => {
@@ -315,18 +330,25 @@ fn expand_text(
                           line_no,
                           version_no,
                           depth + 1,
+                          disabled~,
                         )
                         arg_map.set(params[p], expanded_arg)
                       }
                       let substituted = substitute_params(m.body, arg_map)
+                      disabled.set(ident, true)
                       let final_text = expand_text(
                         substituted,
                         macros,
                         line_no,
                         version_no,
                         depth + 1,
+                        disabled~,
                       )
+                      disabled.remove(ident)
                       out.write_string(final_text)
+                      if on_expansion is Some(record) {
+                        record(start, next_idx, final_text)
+                      }
                       i = next_idx
                     } else {
                       out.write_string(ident)
@@ -634,6 +656,7 @@ fn tokenize_pp_expr(expr : String) -> Array[PpTok] {
 
 ///|
 priv struct PpExprParser {
+  mut depth : Int32
   toks : Array[PpTok]
   mut pos : Int32
   mut has_error : Bool
@@ -659,6 +682,16 @@ fn PpExprParser::bump(self : PpExprParser) -> PpTok {
 
 ///|
 fn PpExprParser::parse_ternary(self : PpExprParser) -> Int32 {
+  if self.depth >= 128 {
+    self.has_error = true
+    self.pos = self.toks.length()
+    return 0
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   let cond = self.parse_or_or()
   if self.peek() == PpTok::Question {
     ignore(self.bump())
@@ -845,7 +878,7 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
           self.has_error = true
           left = 0
         } else {
-          left = left / right
+          left = (left.to_int64() / right.to_int64()).to_int()
         }
       }
       PpTok::Percent => {
@@ -855,7 +888,7 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
           self.has_error = true
           left = 0
         } else {
-          left = left % right
+          left = (left.to_int64() % right.to_int64()).to_int()
         }
       }
       _ => break
@@ -866,6 +899,16 @@ fn PpExprParser::parse_mul(self : PpExprParser) -> Int32 {
 
 ///|
 fn PpExprParser::parse_unary(self : PpExprParser) -> Int32 {
+  if self.depth >= 128 {
+    self.has_error = true
+    self.pos = self.toks.length()
+    return 0
+  }
+  self.depth += 1
+  defer {
+    self.depth -= 1
+  }
+
   match self.peek() {
     PpTok::Plus => {
       ignore(self.bump())
@@ -922,7 +965,7 @@ fn eval_pp_expr(
   let with_def = resolve_defined_ops(raw_expr, macros)
   let expanded = expand_text(with_def, macros, line_no, version_no, 0)
   let toks = tokenize_pp_expr(expanded)
-  let parser = PpExprParser::{ toks, pos: 0, has_error: false, }
+  let parser = PpExprParser::{ depth: 0, toks, pos: 0, has_error: false, }
   let value = parser.parse_ternary()
   if parser.peek() != PpTok::Eof {
     parser.has_error = true
@@ -968,13 +1011,23 @@ pub fn preprocess(
   for name, body in defines {
     macros.set(name, MacroDef::{ params: None, body, })
   }
-  let lines = strip_comments_and_splice(source, diags)
+  let physical = []
+  let lines = strip_comments_and_splice(source, physical, diags)
+  let origins : Array[(Int32, Int32)] = []
+  let mut cursor = 0
   let out_lines : Array[String] = []
   let if_stack : Array[IfFrame] = []
   let mut seen_code_or_directive = false
   for idx = 0; idx < lines.length(); idx = idx + 1 {
     let line_no = idx + 1
     let line = lines[idx]
+    let start = cursor
+    let count = line.char_length()
+    cursor += count + 1
+    if idx > 0 {
+      let newline = physical[start - 1]
+      origins.push((newline, newline + 1))
+    }
     let trimmed = trim_string(line)
     let active = if if_stack.length() == 0 {
       true
@@ -989,7 +1042,27 @@ pub fn preprocess(
     if tchars[0] != '#' {
       if active {
         seen_code_or_directive = true
-        let expanded = expand_text(line, macros, line_no, version_no, 0)
+        let mut copied = 0
+        fn copy_to(end : Int32) {
+          for j in copied..<end {
+            let off = physical[start + j]
+            origins.push((off, off + 1))
+          }
+          copied = end
+        }
+        let expanded = expand_text(line, macros, line_no, version_no, 0, on_expansion=fn(
+          lo,
+          hi,
+          value,
+        ) {
+          copy_to(lo)
+          let site = (physical[start + lo], physical[start + hi - 1] + 1)
+          for _ in 0..<value.char_length() {
+            origins.push(site)
+          }
+          copied = hi
+        })
+        copy_to(count)
         out_lines.push(expanded)
       } else {
         out_lines.push("")
@@ -1378,7 +1451,10 @@ pub fn preprocess(
     }
     joined.write_string(out_lines[idx])
   }
+  let eof = source.char_length()
+  origins.push((eof, eof))
   PreprocessResult::{
+    origins,
     source: joined.to_string(),
     version,
     extensions,

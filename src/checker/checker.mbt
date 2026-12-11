@@ -10,6 +10,7 @@ pub(all) enum Stage {
 /// Output of semantic checking a parsed `TranslationUnit`.
 #derive(Eq, Debug)
 pub(all) struct CheckResult {
+  array_lengths : Map[Int32, Int32]
   diagnostics : Array[@span.Diagnostic]
   used_globals : Map[String, Bool]
 }
@@ -21,6 +22,7 @@ priv struct VarSymbol {
   is_global : Bool
   is_uniform : Bool
   span : @span.Span
+  constant : ConstValue?
   mut used : Bool
 }
 
@@ -28,14 +30,21 @@ priv struct VarSymbol {
 priv struct FuncSig {
   ret : @types.GlslType
   params : Array[@types.GlslType]
+  modes : Array[@ast.StorageQual?]
+  key : String
 }
 
 ///|
 priv struct Checker {
+  array_lengths : Map[Int32, Int32]
   stage : Stage
   diags : Array[@span.Diagnostic]
   structs : Map[String, Array[(String, @types.GlslType)]]
+  outputs : Map[String, Bool]
+  sampler_precision : Map[String, Bool]
   blocks : Map[String, Array[(String, @types.GlslType)]]
+  edges : Map[String, Array[(String, @span.Span)]]
+  mut caller : String?
   funcs : Map[String, Array[FuncSig]]
   scopes : Array[Map[String, VarSymbol]]
   used_globals : Map[String, Bool]
@@ -48,10 +57,15 @@ priv struct Checker {
 ///|
 fn Checker::new(stage : Stage) -> Checker {
   Checker::{
+    array_lengths: Map([]),
     stage,
     diags: [],
     structs: Map([]),
+    outputs: Map([]),
+    sampler_precision: Map([]),
     blocks: Map([]),
+    edges: Map([]),
+    caller: None,
     funcs: Map([]),
     scopes: [Map([])],
     used_globals: Map([]),
@@ -136,17 +150,6 @@ fn Checker::lookup_var(self : Checker, name : String) -> VarSymbol? {
 }
 
 ///|
-fn eval_const_array_len(expr : @ast.Expr?) -> Int32 {
-  match expr {
-    None => 0
-    Some(@ast.Expr::IntLit(n, _)) => n
-    Some(@ast.Expr::UintLit(n, _)) => n
-    Some(@ast.Expr::Paren(inner, _)) => eval_const_array_len(Some(inner))
-    _ => 1
-  }
-}
-
-///|
 fn type_needs_float_precision(ty : @types.GlslType) -> Bool {
   match ty {
     Scalar(Float) | Vec(Float, _) | Mat(_, _) => true
@@ -172,13 +175,26 @@ fn Checker::resolve_type(
       }
   }
   let with_spec_arr = match spec.array_size {
-    Some(e) => @types.GlslType::Array(base, eval_const_array_len(Some(e)))
+    Some(e) => @types.GlslType::Array(base, self.array_length(e))
     None => base
   }
   match decl_arr {
-    Some(e) =>
-      @types.GlslType::Array(with_spec_arr, eval_const_array_len(Some(e)))
+    Some(e) => @types.GlslType::Array(with_spec_arr, self.array_length(e))
     None => with_spec_arr
+  }
+}
+
+///|
+fn Checker::contains_integer(self : Checker, ty : @types.GlslType) -> Bool {
+  match ty {
+    Scalar(Int | Uint) | Vec(Int | Uint, _) => true
+    Array(elem, _) => self.contains_integer(elem)
+    Struct(s) =>
+      match self.structs.get(s) {
+        Some(fields) => fields.any(f => self.contains_integer(f.1))
+        None => false
+      }
+    _ => false
   }
 }
 
@@ -189,6 +205,13 @@ fn Checker::check_float_precision(
   qual : @ast.TypeQualifier,
   span : @span.Span,
 ) -> Unit {
+  if ty is @types.GlslType::Sampler(kind) &&
+    kind != Sampler2D &&
+    kind != SamplerCube &&
+    qual.precision is None &&
+    !self.sampler_precision.contains("\{ty}") {
+    self.err("E302", "sampler requires an explicit or default precision", span)
+  }
   if self.is_fragment() &&
     !self.has_default_float_prec &&
     qual.precision is None &&
@@ -538,6 +561,16 @@ fn Checker::check_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
     @ast.Expr::Binary(op, lhs, rhs, span) => {
       let lt = self.check_expr(lhs)
       let rt = self.check_expr(rhs)
+      if (op == Div || op == Mod) &&
+        self.fold(rhs) is Some(divisor) &&
+        divisor.number() == 0 &&
+        self.fold(lhs) is Some(_) {
+        self.err(
+          "E312",
+          "division or remainder by zero in constant expression",
+          rhs.span(),
+        )
+      }
       self.check_binary_types(op, lt, rt, span)
     }
     @ast.Expr::Assign(op, lhs, rhs, span) => {
@@ -773,6 +806,14 @@ fn Checker::check_expr(self : Checker, expr : @ast.Expr) -> @types.GlslType {
                 }
               }
               if ok {
+                for i, mode in sig.modes {
+                  if mode is Some(Out | Inout) {
+                    ignore(self.check_expr_lvalue(args[i]))
+                  }
+                }
+                if self.caller is Some(caller) {
+                  self.edges.get_or_init(caller, () => []).push((sig.key, span))
+                }
                 return sig.ret
               }
             }
@@ -821,8 +862,35 @@ fn Checker::check_var_decl_data(
     _ => true
   }
   let is_uniform = vd.qual.storage == Some(@ast.StorageQual::Uniform)
+  let output = vd.qual.storage is Some(Out | CentroidOut)
+  let varying = is_global &&
+    (if self.is_fragment() {
+      vd.qual.storage is Some(In | CentroidIn)
+    } else {
+      output
+    })
+  if vd.qual.invariant && !(is_global && output) {
+    self.err("E313", "invariant requires a stage output", vd.span)
+  }
+  if !varying &&
+    (
+      vd.qual.interp is Some(_) ||
+      vd.qual.storage is Some(CentroidIn | CentroidOut)
+    ) {
+    self.err(
+      "E313",
+      "interpolation requires a vertex output or fragment input",
+      vd.span,
+    )
+  }
   for decl in vd.vars {
     let ty = self.resolve_type(vd.ty, decl.array_size)
+    if is_global && output {
+      self.outputs.set(decl.name, true)
+    }
+    if varying && self.contains_integer(ty) && vd.qual.interp != Some(Flat) {
+      self.err("E403", "integer varying requires flat interpolation", decl.span)
+    }
     self.check_float_precision(ty, vd.qual, decl.span)
     if vd.qual.storage == Some(@ast.StorageQual::Const) && decl.init is None {
       self.err(
@@ -851,6 +919,14 @@ fn Checker::check_var_decl_data(
       writable,
       is_global,
       is_uniform,
+      constant: if vd.qual.storage == Some(@ast.StorageQual::Const) {
+        match decl.init {
+          Some(e) => self.fold(e)
+          None => None
+        }
+      } else {
+        None
+      },
       span: decl.span,
       used: false,
     })
@@ -954,11 +1030,23 @@ fn Checker::check_stmt(self : Checker, stmt : @ast.Stmt) -> Unit {
         )
       }
       self.switch_depth = self.switch_depth + 1
+      let cases : Map[Int32, Bool] = Map([])
+      let mut has_default = false
       for arm in arms {
         match arm.label {
           @ast.SwitchLabel::Case(ce, _) => {
             let ct = self.check_expr(ce)
-            if ct != @types.GlslType::Unknown && !ct.is_integer_scalar() {
+            match self.fold(ce) {
+              Some(I(n)) | Some(U(n)) => {
+                if cases.contains(n) {
+                  self.err("E312", "duplicate case value", ce.span())
+                }
+                cases.set(n, true)
+              }
+              _ =>
+                self.err("E312", "case requires a constant integer", ce.span())
+            }
+            if ct != st || !ct.is_integer_scalar() {
               self.err(
                 "E301",
                 "'case' label must be integer constant",
@@ -966,7 +1054,12 @@ fn Checker::check_stmt(self : Checker, stmt : @ast.Stmt) -> Unit {
               )
             }
           }
-          @ast.SwitchLabel::Default(_) => ()
+          @ast.SwitchLabel::Default(span) => {
+            if has_default {
+              self.err("E312", "duplicate default label", span)
+            }
+            has_default = true
+          }
         }
         for s in arm.stmts {
           self.check_stmt(s)
@@ -1025,9 +1118,17 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
   // Pass 1: register precision defaults, structs, interface blocks, globals, and function signatures
   for decl in unit.decls {
     match decl {
+      @ast.Decl::Invariant(name, span) => {
+        let builtin = @types.lookup_stage_builtin(name, c.is_fragment())
+        if !c.outputs.contains(name) && !(builtin is Some(b) && b.writable) {
+          c.err("E313", "invariant requires a previously declared output", span)
+        }
+      }
       @ast.Decl::Precision(_, ty_name, _) =>
         if ty_name == "float" {
           c.has_default_float_prec = true
+        } else {
+          c.sampler_precision.set(ty_name, true)
         }
       @ast.Decl::LayoutDefault(_, _) => ()
       @ast.Decl::StructDecl(sname, fields, span) => {
@@ -1046,27 +1147,41 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
           } else {
             seen.set(f.name, true)
           }
+          if f.qual.invariant ||
+            f.qual.interp is Some(_) ||
+            f.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid member qualifier", f.span)
+          }
           let fty = c.resolve_type(f.ty, f.array_size)
           c.check_float_precision(fty, f.qual, f.span)
           resolved.push((f.name, fty))
         }
-        c.structs.set(sname, resolved)
+        if !c.structs.contains(sname) {
+          c.structs.set(sname, resolved)
+        }
       }
       @ast.Decl::InterfaceBlock(qual, bname, fields, inst, arr_expr, span) => {
         let resolved : Array[(String, @types.GlslType)] = []
         for f in fields {
+          if f.qual.invariant ||
+            f.qual.interp is Some(_) ||
+            f.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid member qualifier", f.span)
+          }
           let fty = c.resolve_type(f.ty, f.array_size)
           c.check_float_precision(fty, f.qual, f.span)
           resolved.push((f.name, fty))
         }
         c.blocks.set(bname, resolved)
+        if qual.invariant {
+          c.err("E313", "invariant cannot qualify a uniform block", span)
+        }
         let is_uniform = qual.storage == Some(@ast.StorageQual::Uniform)
         match inst {
           Some(iname) => {
             let base = @types.GlslType::Struct(bname)
             let itype = match arr_expr {
-              Some(ae) =>
-                @types.GlslType::Array(base, eval_const_array_len(Some(ae)))
+              Some(ae) => @types.GlslType::Array(base, c.array_length(ae))
               None => base
             }
             c.define_var(iname, VarSymbol::{
@@ -1075,6 +1190,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
               is_global: true,
               is_uniform,
               span,
+              constant: None,
               used: false,
             })
           }
@@ -1086,6 +1202,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
                 is_global: true,
                 is_uniform,
                 span,
+                constant: None,
                 used: false,
               })
             }
@@ -1095,12 +1212,22 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       @ast.Decl::FuncProto(ret_spec, fname, params, _) => {
         let ret = c.resolve_type(ret_spec, None)
         let ptys = params.map(fn(p) { c.resolve_type(p.ty, p.array_size) })
-        c.register_func(fname, FuncSig::{ ret, params: ptys, })
+        c.register_func(fname, FuncSig::{
+          ret,
+          params: ptys,
+          modes: params.map(p => p.qual.storage),
+          key: signature_key(fname, ptys),
+        })
       }
       @ast.Decl::FuncDef(ret_spec, fname, params, _, span) => {
         let ret = c.resolve_type(ret_spec, None)
         let ptys = params.map(fn(p) { c.resolve_type(p.ty, p.array_size) })
-        c.register_func(fname, FuncSig::{ ret, params: ptys, })
+        c.register_func(fname, FuncSig::{
+          ret,
+          params: ptys,
+          modes: params.map(p => p.qual.storage),
+          key: signature_key(fname, ptys),
+        })
         if fname == "main" {
           has_main = true
           if ret != @types.GlslType::Void || params.length() != 0 {
@@ -1122,10 +1249,21 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
   // Pass 2: check function bodies
   for decl in unit.decls {
     match decl {
-      @ast.Decl::FuncDef(ret_spec, _fname, params, body, _) => {
+      @ast.Decl::FuncDef(ret_spec, fname, params, body, _) => {
+        c.caller = Some(
+          signature_key(
+            fname,
+            params.map(p => c.resolve_type(p.ty, p.array_size)),
+          ),
+        )
         c.current_ret = c.resolve_type(ret_spec, None)
         c.push_scope()
         for p in params {
+          if p.qual.invariant ||
+            p.qual.interp is Some(_) ||
+            p.qual.storage is Some(CentroidIn | CentroidOut) {
+            c.err("E313", "invalid parameter qualifier", p.span)
+          }
           let pty = c.resolve_type(p.ty, p.array_size)
           c.check_float_precision(pty, p.qual, p.span)
           if p.name != "" {
@@ -1136,6 +1274,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
               is_global: false,
               is_uniform: false,
               span: p.span,
+              constant: None,
               used: true,
             })
           }
@@ -1148,6 +1287,7 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       _ => ()
     }
   }
+  c.check_recursion()
   // Emit unused uniform warnings (helpful for dead-uniform cleanup in WebGL2 pipelines)
   for name, sym in c.scopes[0] {
     if sym.is_uniform && !sym.used {
@@ -1158,5 +1298,9 @@ pub fn check(unit : @ast.TranslationUnit, stage : Stage) -> CheckResult {
       )
     }
   }
-  CheckResult::{ diagnostics: c.diags, used_globals: c.used_globals, }
+  CheckResult::{
+    array_lengths: c.array_lengths,
+    diagnostics: c.diags,
+    used_globals: c.used_globals,
+  }
 }

@@ -98,7 +98,8 @@ fn Printer::write_type_spec(self : Printer, ty : @ast.TypeSpec) -> Unit {
 fn Printer::write_expr(self : Printer, expr : @ast.Expr) -> Unit {
   match expr {
     @ast.Expr::IntLit(v, _) => self.buf.write_string(v.to_string())
-    @ast.Expr::UintLit(v, _) => self.buf.write_string("\{v}u")
+    @ast.Expr::UintLit(v, _) =>
+      self.buf.write_string("\{v.reinterpret_as_uint()}u")
     @ast.Expr::FloatLit(s, _) => self.buf.write_string(s)
     @ast.Expr::BoolLit(b, _) =>
       self.buf.write_string(if b { "true" } else { "false" })
@@ -458,6 +459,10 @@ fn Printer::write_params(
 ///|
 fn Printer::write_decl(self : Printer, decl : @ast.Decl) -> Unit {
   match decl {
+    @ast.Decl::Invariant(name, _) => {
+      self.buf.write_string("invariant \{name};")
+      self.nl()
+    }
     @ast.Decl::Precision(pq, ty_name, _) => {
       self.buf.write_string("precision \{pq} \{ty_name};")
       self.nl()
@@ -672,7 +677,12 @@ fn Renamer::rename_var_decl(
 ) -> @ast.VarDeclData {
   let new_vars : Array[@ast.VarDeclarator] = []
   let top = scopes[scopes.length() - 1]
+  let ty = {
+    ..vd.ty,
+    array_size: vd.ty.array_size.map(e => self.rename_expr(e, scopes)),
+  }
   for v in vd.vars {
+    let array_size = v.array_size.map(e => self.rename_expr(e, scopes))
     let new_init = match v.init {
       Some(e) => Some(self.rename_expr(e, scopes))
       None => None
@@ -684,12 +694,12 @@ fn Renamer::rename_var_decl(
     }
     new_vars.push(@ast.VarDeclarator::{
       name: short,
-      array_size: v.array_size,
+      array_size,
       init: new_init,
       span: v.span,
     })
   }
-  @ast.VarDeclData::{ qual: vd.qual, ty: vd.ty, vars: new_vars, span: vd.span, }
+  @ast.VarDeclData::{ qual: vd.qual, ty, vars: new_vars, span: vd.span, }
 }
 
 ///|
@@ -753,7 +763,10 @@ fn Renamer::rename_stmt(
     @ast.Stmt::Switch(sc, arms, s) => {
       let new_arms = arms.map(fn(arm) {
         @ast.SwitchArm::{
-          label: arm.label,
+          label: match arm.label {
+            Case(e, s) => Case(self.rename_expr(e, scopes), s)
+            other => other
+          },
           stmts: arm.stmts.map(fn(st) { self.rename_stmt(st, scopes) }),
         }
       })
