@@ -1,19 +1,6 @@
 {
-  "ok": true,
-  "renderer": "WebKit WebGL",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "shading_language_version": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
-  "total_cases": 36,
-  "matched_cases": 36,
-  "std140_scene_ubo": {
-    "total_bytes": 96,
-    "member_offsets": {
-      "uViewProj": 0,
-      "uCameraPos": 64,
-      "uTime": 76,
-      "uFogColor": 80,
-      "uFogDensity": 92
-    }
-  },
   "cases": [
     {
       "id": "P01_minimal_vertex",
@@ -165,7 +152,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:5: '=' : cannot convert from 'const int' to 'highp float'\n\u0000"
+      "log": "ERROR: 0:5: '=' : cannot convert from 'const int' to 'highp float'"
     },
     {
       "id": "N02_implicit_int_float_add",
@@ -173,7 +160,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:5: '+' : wrong operand types - no operation '+' exists that takes a left-hand operand of type 'const float' and a right operand of type 'const int' (or there is no acceptable conversion)\n\u0000"
+      "log": "ERROR: 0:5: '+' : wrong operand types - no operation '+' exists that takes a left-hand operand of type 'const float' and a right operand of type 'const int' (or there is no acceptable conversion)"
     },
     {
       "id": "N03_missing_fragment_float_precision",
@@ -181,7 +168,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:2: '' : No precision specified for (float)\nERROR: 0:4: '' : No precision specified for (float)\n\u0000"
+      "log": "ERROR: 0:2: '' : No precision specified for (float)\nERROR: 0:4: '' : No precision specified for (float)"
     },
     {
       "id": "N04_discard_in_vertex",
@@ -189,7 +176,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:3: 'discard' : discard supported in fragment shaders only\n\u0000"
+      "log": "ERROR: 0:3: 'discard' : discard supported in fragment shaders only"
     },
     {
       "id": "N05_dfdx_in_vertex",
@@ -197,7 +184,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:4: 'dFdx' : no matching overloaded function found\nERROR: 0:4: '=' : dimension mismatch\nERROR: 0:4: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'\n\u0000"
+      "log": "ERROR: 0:4: 'dFdx' : no matching overloaded function found\nERROR: 0:4: '=' : dimension mismatch\nERROR: 0:4: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'"
     },
     {
       "id": "N06_gl_fragcoord_in_vertex",
@@ -205,7 +192,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:3: 'gl_FragCoord' : undeclared identifier\nERROR: 0:3: '=' : dimension mismatch\nERROR: 0:3: 'assign' : cannot convert from 'const highp float' to 'Position highp 4-component vector of float'\n\u0000"
+      "log": "ERROR: 0:3: 'gl_FragCoord' : undeclared identifier\nERROR: 0:3: '=' : dimension mismatch\nERROR: 0:3: 'assign' : cannot convert from 'const highp float' to 'Position highp 4-component vector of float'"
     },
     {
       "id": "N07_gl_position_in_fragment",
@@ -213,7 +200,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:5: 'gl_Position' : undeclared identifier\nERROR: 0:5: '=' : dimension mismatch\nERROR: 0:5: 'assign' : cannot convert from 'const highp float' to 'out highp 4-component vector of float'\n\u0000"
+      "log": "ERROR: 0:5: 'gl_Position' : undeclared identifier\nERROR: 0:5: '=' : dimension mismatch\nERROR: 0:5: 'assign' : cannot convert from 'const highp float' to 'out highp 4-component vector of float'"
     },
     {
       "id": "N08_assign_to_const",
@@ -221,7 +208,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a const)\n\u0000"
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a const)"
     },
     {
       "id": "N09_assign_to_uniform",
@@ -229,7 +216,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a uniform \"uTime\")\n\u0000"
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify a uniform \"uTime\")"
     },
     {
       "id": "N10_assign_to_input",
@@ -237,7 +224,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify an input \"vUv\")\n\u0000"
+      "log": "ERROR: 0:6: 'assign' : l-value required (can't modify an input \"vUv\")"
     },
     {
       "id": "N11_mixed_swizzle_sets",
@@ -245,7 +232,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'xr' : illegal - vector component fields not from the same set\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'highp float' to 'highp 2-component vector of float'\n\u0000"
+      "log": "ERROR: 0:6: 'xr' : illegal - vector component fields not from the same set\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'highp float' to 'highp 2-component vector of float'"
     },
     {
       "id": "N12_swizzle_out_of_range",
@@ -253,7 +240,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'z' : vector field selection out of range\n\u0000"
+      "log": "ERROR: 0:6: 'z' : vector field selection out of range"
     },
     {
       "id": "N13_duplicate_lvalue_swizzle",
@@ -261,7 +248,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'assign' :  l-value of swizzle cannot have duplicate components\n\u0000"
+      "log": "ERROR: 0:6: 'assign' :  l-value of swizzle cannot have duplicate components"
     },
     {
       "id": "N14_vector_relational_operator",
@@ -269,7 +256,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: '<' : comparison operator only defined for scalars\nERROR: 0:6: '<' : wrong operand types - no operation '<' exists that takes a left-hand operand of type 'in highp 3-component vector of float' and a right operand of type 'const 3-component vector of float' (or there is no acceptable conversion)\n\u0000"
+      "log": "ERROR: 0:6: '<' : comparison operator only defined for scalars\nERROR: 0:6: '<' : wrong operand types - no operation '<' exists that takes a left-hand operand of type 'in highp 3-component vector of float' and a right operand of type 'const 3-component vector of float' (or there is no acceptable conversion)"
     },
     {
       "id": "N15_cross_wrong_dimension",
@@ -277,7 +264,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:6: 'cross' : no matching overloaded function found\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'\n\u0000"
+      "log": "ERROR: 0:6: 'cross' : no matching overloaded function found\nERROR: 0:6: '=' : dimension mismatch\nERROR: 0:6: '=' : cannot convert from 'const mediump float' to 'highp 3-component vector of float'"
     },
     {
       "id": "N16_missing_main",
@@ -285,7 +272,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: Missing main()\n\u0000"
+      "log": "ERROR: Missing main()"
     },
     {
       "id": "N17_legacy_attribute_keyword",
@@ -293,7 +280,7 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:2: 'attribute' : Illegal use of reserved word\nERROR: 0:2: 'attribute' : syntax error\n\u0000"
+      "log": "ERROR: 0:2: 'attribute' : Illegal use of reserved word\nERROR: 0:2: 'attribute' : syntax error"
     },
     {
       "id": "N18_break_outside_loop",
@@ -301,7 +288,136 @@
       "expect_valid": false,
       "driver_valid": false,
       "match": true,
-      "log": "ERROR: 0:5: '' : break statement only allowed in loops and switch statements\n\u0000"
+      "log": "ERROR: 0:5: '' : break statement only allowed in loops and switch statements"
+    },
+    {
+      "id": "P19_complex_pbr_ubo",
+      "stage": "vertex",
+      "expect_valid": true,
+      "driver_valid": true,
+      "match": true,
+      "log": ""
     }
-  ]
+  ],
+  "layouts": {
+    "SceneUBO": {
+      "total_bytes": 96,
+      "members": {
+        "SceneUBO.uViewProj": {
+          "offset": 0,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        },
+        "SceneUBO.uCameraPos": {
+          "offset": 64,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "SceneUBO.uTime": {
+          "offset": 76,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "SceneUBO.uFogColor": {
+          "offset": 80,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "SceneUBO.uFogDensity": {
+          "offset": 92,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        }
+      },
+      "match": true
+    },
+    "ComplexPbrUBO": {
+      "total_bytes": 320,
+      "members": {
+        "ComplexPbrUBO.lights[0].warp.transform": {
+          "offset": 0,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[0].warp.gain": {
+          "offset": 32,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[0].basis": {
+          "offset": 48,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[0].tint": {
+          "offset": 96,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[0].exposure": {
+          "offset": 108,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[1].warp.transform": {
+          "offset": 112,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[1].warp.gain": {
+          "offset": 144,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[1].basis": {
+          "offset": 160,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[1].tint": {
+          "offset": 208,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.lights[1].exposure": {
+          "offset": 220,
+          "array_stride": 0,
+          "matrix_stride": 0,
+          "count": 1
+        },
+        "ComplexPbrUBO.weights[0]": {
+          "offset": 224,
+          "array_stride": 16,
+          "matrix_stride": 0,
+          "count": 3
+        },
+        "ComplexPbrUBO.projection": {
+          "offset": 272,
+          "array_stride": 0,
+          "matrix_stride": 16,
+          "count": 1
+        }
+      },
+      "match": true
+    }
+  },
+  "link_cases": [],
+  "browser_version": "126.0.2592.113",
+  "total_cases": 37,
+  "matched_cases": 37,
+  "ok": true
 }

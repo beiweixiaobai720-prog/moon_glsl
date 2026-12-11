@@ -98,6 +98,9 @@ pub(all) struct Std140Member {
   offset : Int32
   size : Int32
   align : Int32
+  array_stride : Int32
+  matrix_stride : Int32
+  children : Array[Std140Member]
 }
 
 #derive(Eq, @debug.Debug)

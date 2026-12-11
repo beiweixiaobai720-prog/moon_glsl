@@ -1130,6 +1130,10 @@ pub(all) struct Std140Member {
   offset : Int32
   size : Int32
   align : Int32
+  array_stride : Int32
+  matrix_stride : Int32
+  // Child offsets are relative to the struct (or first array element).
+  children : Array[Std140Member]
 }
 
 ///|
@@ -1146,78 +1150,70 @@ pub fn std140_type_metrics(
   ty : GlslType,
   structs : Map[String, Array[(String, GlslType)]],
 ) -> Std140Metrics {
-  match ty {
-    Scalar(_) =>
-      Std140Metrics::{ base_align: 4, byte_size: 4, array_stride: 16, }
-    Vec(_, 2) =>
-      Std140Metrics::{ base_align: 8, byte_size: 8, array_stride: 16, }
-    Vec(_, 3) =>
-      // Rule 2: 3-component vector has base alignment 4N = 16, size 12!
-      Std140Metrics::{ base_align: 16, byte_size: 12, array_stride: 16, }
-    Vec(_, 4) =>
-      Std140Metrics::{ base_align: 16, byte_size: 16, array_stride: 16, }
-    Mat(cols, _rows) =>
-      // Rule 5: column-major matrix is an array of `cols` vec4-aligned column vectors
-      Std140Metrics::{
-        base_align: 16,
-        byte_size: cols * 16,
-        array_stride: cols * 16,
-      }
-    Array(elem, len) => {
-      let em = std140_type_metrics(elem, structs)
-      let stride = align_up(em.byte_size, align_up(em.base_align, 16))
-      let count = if len > 0 { len } else { 1 }
-      Std140Metrics::{
-        base_align: align_up(em.base_align, 16),
-        byte_size: stride * count,
-        array_stride: stride,
-      }
-    }
-    Struct(sname) =>
-      match structs.get(sname) {
-        Some(fields) => {
-          let blk = std140_block_layout(fields, structs)
-          let mut max_a = 16
-          for m in blk.members {
-            if m.align > max_a {
-              max_a = m.align
-            }
-          }
-          let align = align_up(max_a, 16)
-          let size = align_up(blk.total_size, align)
-          Std140Metrics::{
-            base_align: align,
-            byte_size: size,
-            array_stride: size,
-          }
-        }
-        None =>
-          Std140Metrics::{ base_align: 16, byte_size: 16, array_stride: 16, }
-      }
-    _ => Std140Metrics::{ base_align: 4, byte_size: 4, array_stride: 16, }
+  let field = layout_member("", ty, structs, [])
+  let stride = if field.array_stride > 0 {
+    field.array_stride
+  } else {
+    align_up(field.size, 16)
   }
+  { base_align: field.align, byte_size: field.size, array_stride: stride, }
 }
 
 ///|
-/// Compute exact OpenGL ES 3.00 `std140` byte offsets for a sequence of uniform block members.
+fn layout_member(
+  name : String,
+  ty : GlslType,
+  structs : Map[String, Array[(String, GlslType)]],
+  visiting : Array[String],
+) -> Std140Member {
+  let (size, align, array_stride, matrix_stride, children) = match ty {
+    Vec(_, 2) => (8, 8, 0, 0, [])
+    Vec(_, 3) => (12, 16, 0, 0, [])
+    Vec(_, 4) => (16, 16, 0, 0, [])
+    Mat(cols, _) => (cols * 16, 16, 0, 16, [])
+    Array(elem, n) => {
+      let element = layout_member(name, elem, structs, visiting)
+      let align = align_up(element.align, 16)
+      let stride = align_up(element.size, align)
+      (stride * n, align, stride, element.matrix_stride, element.children)
+    }
+    Struct(s) =>
+      match structs.get(s) {
+        Some(fields) if !visiting.contains(s) => {
+          visiting.push(s)
+          let block = layout_fields(fields, structs, visiting)
+          ignore(visiting.pop())
+          (block.total_size, 16, 0, 0, block.members)
+        }
+        _ => (16, 16, 0, 0, [])
+      }
+    _ => (4, 4, 0, 0, [])
+  }
+  { name, ty, offset: 0, size, align, array_stride, matrix_stride, children, }
+}
+
+///|
+fn layout_fields(
+  fields : Array[(String, GlslType)],
+  structs : Map[String, Array[(String, GlslType)]],
+  visiting : Array[String],
+) -> Std140Block {
+  let members = []
+  let mut cursor = 0
+  for pair in fields {
+    let m = layout_member(pair.0, pair.1, structs, visiting)
+    let offset = align_up(cursor, m.align)
+    members.push({ ..m, offset, })
+    cursor = offset + m.size
+  }
+  { members, total_size: align_up(cursor, 16), }
+}
+
+///|
+/// Compute column-major block layout with relative offsets at each struct level.
 pub fn std140_block_layout(
   fields : Array[(String, GlslType)],
   structs : Map[String, Array[(String, GlslType)]],
 ) -> Std140Block {
-  let members : Array[Std140Member] = []
-  let mut cursor = 0
-  for pair in fields {
-    let (fname, fty) = pair
-    let m = std140_type_metrics(fty, structs)
-    let off = align_up(cursor, m.base_align)
-    members.push(Std140Member::{
-      name: fname,
-      ty: fty,
-      offset: off,
-      size: m.byte_size,
-      align: m.base_align,
-    })
-    cursor = off + m.byte_size
-  }
-  Std140Block::{ members, total_size: align_up(cursor, 16), }
+  layout_fields(fields, structs, [])
 }

@@ -467,6 +467,23 @@ fn json_escape(s : String) -> String {
 }
 
 ///|
+fn write_members(
+  out : StringBuilder,
+  members : Array[@types.Std140Member],
+) -> Unit {
+  for i, m in members {
+    if i > 0 {
+      out.write_char(',')
+    }
+    out.write_string(
+      "{\"name\":\"\{json_escape(m.name)}\",\"type\":\"\{m.ty}\",\"offset\":\{m.offset},\"size\":\{m.size},\"align\":\{m.align},\"array_stride\":\{m.array_stride},\"matrix_stride\":\{m.matrix_stride},\"children\":[",
+    )
+    write_members(out, m.children)
+    out.write_string("]}")
+  }
+}
+
+///|
 /// Serialize a `Reflection` record into deterministic JSON for build tools and IDEs.
 pub fn Reflection::to_json(self : Reflection) -> String {
   let out = StringBuilder()
@@ -517,15 +534,7 @@ pub fn Reflection::to_json(self : Reflection) -> String {
     out.write_string(
       "{\"name\":\"\{json_escape(b.block_name)}\",\"packing\":\"\{b.packing}\",\"totalBytes\":\{b.total_bytes},\"members\":[",
     )
-    for j = 0; j < b.members.length(); j = j + 1 {
-      if j > 0 {
-        out.write_char(',')
-      }
-      let m = b.members[j]
-      out.write_string(
-        "{\"name\":\"\{json_escape(m.name)}\",\"type\":\"\{m.ty}\",\"offset\":\{m.offset},\"size\":\{m.size},\"align\":\{m.align}}",
-      )
-    }
+    write_members(out, b.members)
     out.write_string("]}")
   }
   out.write_string("],\"functions\":[")
